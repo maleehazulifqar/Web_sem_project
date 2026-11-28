@@ -35,9 +35,51 @@ export const orderService = {
         p_type: order.type,
         p_flavor: order.flavor ?? '',
         p_size: order.size ?? '',
+        p_fulfilment: order.fulfilment ?? 'pickup',
+        p_address: order.address ?? '',
+        p_area: order.area ?? '',
+        p_payment_method: order.paymentMethod ?? 'cod',
       },
     })
-    return { id: res.id, trackingCode: res.tracking_code }
+    return { id: res.id, trackingCode: res.tracking_code, total: res.total, deliveryFee: res.delivery_fee }
+  },
+
+  /** Admin: give a delivery order to a rider (or pass null to take it back). Riders are notified live. */
+  async assignRider(orderId, riderId) {
+    await http('/rest/v1/rpc/assign_rider', {
+      method: 'POST',
+      token: await getAccessToken(),
+      body: { p_order_id: orderId, p_rider_id: riderId },
+    })
+  },
+
+  /** Admin: confirm that an Easypaisa / JazzCash payment was received outside the app. */
+  async markPaid(id) {
+    const rows = await http(`${PATH}?id=eq.${id}`, {
+      method: 'PATCH',
+      token: await getAccessToken(),
+      body: { payment_status: 'paid' },
+      prefer: 'return=representation',
+    })
+    return fromOrderRow(firstRow(rows, 'Only the baker can confirm a payment.'))
+  },
+
+  /** Admin: price of a custom cake. The delivery fee is added on the server. */
+  async setCustomPrice(id, price) {
+    await http('/rest/v1/rpc/set_custom_price', {
+      method: 'POST',
+      token: await getAccessToken(),
+      body: { p_order_id: id, p_price: price },
+    })
+  },
+
+  /** Rider: Ready → Out for Delivery → Delivered. The server checks the order belongs to this rider. */
+  async riderUpdateStatus(id, status) {
+    await http('/rest/v1/rpc/rider_update_status', {
+      method: 'POST',
+      token: await getAccessToken(),
+      body: { p_order_id: id, p_status: status },
+    })
   },
 
   async updateStatus(id, status) {

@@ -51,6 +51,7 @@ supabase/
 3. Paste `supabase/seed.sql` and run it to load sample pastries.
 3a. Run `supabase/migration_business.sql` (shop hours, stock, audit log, reports, menu image storage). Run it once, after `schema.sql`.
 3b. Run `supabase/migration_live.sql` (Realtime, slot capacity, tracking codes). Run it once, after `migration_business.sql`.
+3c. Run `supabase/migration_delivery.sql` (home delivery, payment methods, rider role). Run it once, after `migration_live.sql`.
 4. **Authentication → Providers → Email**: keep it enabled. Turn "Confirm email" on or off as you prefer.
 
 ### 3. Configure environment variables
@@ -76,6 +77,14 @@ npm run build    # production build
    where id = (select id from auth.users where email = 'your-email@example.com');
    ```
 3. Log out and back in. The **Admin** link appears.
+
+## Delivery, payments and riders
+
+- **Pickup or delivery**: checkout asks for contact number, full address and area for delivery. The delivery fee (default Rs. 150) and an on/off switch are in **Baker Dashboard → Shop hours**. The total bill (items + delivery fee) is calculated on the server.
+- **Payment**: *Cash* (cash on delivery / at pickup) works now. *Easypaisa* and *JazzCash* can be chosen, the order is placed and reaches the baker marked "Awaiting online payment", but no money is taken online yet (see `PAYMENT_METHODS` in `src/config/constants.js`). The baker can press "Mark payment received". Cash orders become "Paid" automatically when delivered.
+- **Rider portal** (`/rider`): a rider sees only the orders assigned to them (address, phone, map link, cash to collect), gets a live alert with sound when an assigned order is Ready, and moves it Ready → Out for Delivery → Delivered. Riders cannot edit orders directly; they use the `rider_update_status` database function.
+- **Create a rider**: the person signs up in the app, then **Baker Dashboard → Riders** → enter their email. Assign a rider on each delivery ticket in the Kitchen board.
+- Customers and guests see the delivery address, payment status and rider name on My Orders and Track Order.
 
 ## Security notes
 

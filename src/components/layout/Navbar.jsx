@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { Cloud, LogIn, LogOut, ShieldCheck, ShoppingBag } from 'lucide-react'
+import { Bike, Cloud, LogIn, LogOut, ShieldCheck, ShoppingBag } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { useCart } from '../../hooks/useCart'
 import InstallButton from '../common/InstallButton'
@@ -12,7 +12,7 @@ const linkClass = ({ isActive }) =>
 const ghostButton = 'flex items-center gap-1 rounded-full px-3 py-2 text-sm font-bold text-espresso transition hover:bg-strawberry/40'
 
 export default function Navbar() {
-  const { user, isAdmin, signOut } = useAuth()
+  const { user, isAdmin, isRider, signOut } = useAuth()
   const { count, setCartOpen, clear } = useCart()
   const navigate = useNavigate()
 
@@ -41,10 +41,15 @@ export default function Navbar() {
         </Link>
 
         <nav className="flex items-center gap-1">
-          {user && <NavLink to="/" end className={linkClass}>Shop</NavLink>}
-          {user && <NavLink to="/custom-order" className={linkClass}>Custom Cake</NavLink>}
+          {user && !isRider && <NavLink to="/" end className={linkClass}>Shop</NavLink>}
+          {user && !isRider && <NavLink to="/custom-order" className={linkClass}>Custom Cake</NavLink>}
+          {isRider && (
+            <NavLink to="/rider" className={linkClass}>
+              <span className="flex items-center gap-1"><Bike className="h-4 w-4" /> Deliveries</span>
+            </NavLink>
+          )}
           <NavLink to="/track" className={linkClass}>Track</NavLink>
-          {user && !isAdmin && <NavLink to="/my-orders" className={linkClass}>My Orders</NavLink>}
+          {user && !isAdmin && !isRider && <NavLink to="/my-orders" className={linkClass}>My Orders</NavLink>}
           {isAdmin && (
             <NavLink to="/admin" className={linkClass}>
               <span className="flex items-center gap-1"><ShieldCheck className="h-4 w-4" /> Admin</span>
@@ -73,7 +78,7 @@ export default function Navbar() {
               </Link>
             </>
           )}
-          {user && <button
+          {user && !isRider && <button
             onClick={openCart}
             aria-label={`Open cart (${count} items)`}
             className="relative rounded-full bg-crimson p-2.5 text-white shadow-soft transition hover:scale-105"

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Cloud, Clock, Gift, MapPin, Search, Sparkles } from 'lucide-react'
+import FlavourHero from '../components/welcome/FlavourHero'
 import CharacterTracker from '../components/welcome/CharacterTracker'
 import { useFetch } from '../hooks/useFetch'
 import { shopService } from '../services/shopService'
@@ -21,7 +22,9 @@ export default function Welcome() {
   const hours = s ? `${formatTime(s.openTime)} – ${formatTime(s.closeTime)}` : ''
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 md:py-16">
+    <main>
+      <FlavourHero />
+      <div className="mx-auto max-w-6xl px-4 py-10 md:py-16">
       <section className="grid items-center gap-10 md:grid-cols-2">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full bg-strawberry px-3 py-1 text-xs font-extrabold tracking-wider text-crimson">
@@ -94,6 +97,7 @@ export default function Welcome() {
       </section>
 
       <footer className="mt-10 text-center text-sm text-espresso/50">Made with 🍓 by the Sugar Cloud team</footer>
+      </div>
     </main>
   )
 }

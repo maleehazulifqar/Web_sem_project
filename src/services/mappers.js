@@ -43,6 +43,15 @@ export const fromOrderRow = (r) => ({
   status: r.status,
   trackingCode: r.tracking_code,
   createdAt: r.created_at,
+  fulfilment: r.fulfilment ?? 'pickup',
+  deliveryAddress: r.delivery_address ?? '',
+  deliveryArea: r.delivery_area ?? '',
+  deliveryFee: r.delivery_fee ?? 0,
+  paymentMethod: r.payment_method ?? 'cod',
+  paymentStatus: r.payment_status ?? 'unpaid',
+  riderId: r.rider_id ?? null,
+  assignedAt: r.assigned_at ?? null,
+  deliveredAt: r.delivered_at ?? null,
 })
 
 export const fromSettingsRow = (r) => ({
@@ -50,6 +59,8 @@ export const fromSettingsRow = (r) => ({
   openTime: r.open_time,
   closeTime: r.close_time,
   closedDays: r.closed_days ?? [],
+  deliveryEnabled: r.delivery_enabled ?? true,
+  deliveryFee: r.delivery_fee ?? 0,
 })
 
 export const toSettingsRow = (s) => ({
@@ -57,6 +68,8 @@ export const toSettingsRow = (s) => ({
   open_time: s.openTime,
   close_time: s.closeTime,
   closed_days: s.closedDays,
+  delivery_enabled: s.deliveryEnabled,
+  delivery_fee: s.deliveryFee === '' ? 0 : Number(s.deliveryFee),
 })
 
 export const fromEventRow = (r) => ({

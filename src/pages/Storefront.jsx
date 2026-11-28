@@ -57,6 +57,10 @@ export default function Storefront() {
       pickupDate: form.date,
       pickupTime: form.time,
       items: items.map(({ id, qty }) => ({ id, qty })),
+      fulfilment: form.fulfilment,
+      address: form.address.trim(),
+      area: form.area.trim(),
+      paymentMethod: form.payment,
     })
     clear()
     return result
@@ -95,6 +99,8 @@ export default function Storefront() {
           items={items}
           total={total}
           closedDays={settings?.closedDays ?? []}
+          deliveryEnabled={settings?.deliveryEnabled ?? true}
+          deliveryFee={settings?.deliveryFee ?? 0}
           onClose={() => setCheckoutOpen(false)}
           onSubmit={placeOrder}
         />

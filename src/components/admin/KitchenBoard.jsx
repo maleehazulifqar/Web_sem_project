@@ -1,11 +1,13 @@
-import { KITCHEN_COLUMNS } from '../../config/constants'
+import { useState } from 'react'
+import { Bike, CreditCard, MapPin, Store } from 'lucide-react'
+import { KITCHEN_COLUMNS, PAYMENT_STATUS_LABEL, paymentLabel } from '../../config/constants'
 import { formatPrice } from '../../lib/format'
 
-export default function KitchenBoard({ orders, onAdvance, onCancel }) {
+export default function KitchenBoard({ orders, riders = [], onAdvance, onCancel, onAssign, onMarkPaid, onSetPrice }) {
   return (
     <section className="mt-8">
       <h2 className="mb-4 font-display text-2xl font-bold text-crimson">Kitchen Board</h2>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
         {KITCHEN_COLUMNS.map((col) => {
           const list = orders.filter((o) => o.status === col.status)
           return (
@@ -20,7 +22,8 @@ export default function KitchenBoard({ orders, onAdvance, onCancel }) {
               <div className="space-y-3">
                 {list.length === 0 && <p className="py-4 text-center text-xs text-espresso/40">Nothing here</p>}
                 {list.map((o) => (
-                  <OrderTicket key={o.id} order={o} column={col} onAdvance={onAdvance} onCancel={onCancel} />
+                  <OrderTicket key={o.id} order={o} column={col} riders={riders} onAdvance={onAdvance} onCancel={onCancel}
+                    onAssign={onAssign} onMarkPaid={onMarkPaid} onSetPrice={onSetPrice} />
                 ))}
               </div>
             </div>
@@ -31,29 +34,80 @@ export default function KitchenBoard({ orders, onAdvance, onCancel }) {
   )
 }
 
-function OrderTicket({ order: o, column, onAdvance, onCancel }) {
+function OrderTicket({ order: o, column, riders, onAdvance, onCancel, onAssign, onMarkPaid, onSetPrice }) {
+  const [price, setPrice] = useState('')
+  const delivery = o.fulfilment === 'delivery'
+  const open = o.status !== 'Delivered'
+  const rider = riders.find((r) => r.id === o.riderId)
+
+  // Delivery orders leave the kitchen through a rider; pickup orders are handed over at the counter.
+  let action = column.action, next = column.next
+  if (delivery && o.status === 'Ready') { action = 'Hand to rider'; next = 'Out for Delivery' }
+  const needsRider = delivery && o.status === 'Ready' && !o.riderId
+
   return (
     <div className="pop-in rounded-2xl bg-cream p-3 text-sm">
-      <div className="flex justify-between">
+      <div className="flex justify-between gap-2">
         <p className="font-bold">{o.customerName}</p>
         <span className="text-xs text-espresso/50">#{o.id}</span>
       </div>
-      {o.phone && <p className="text-xs text-espresso/60">{o.phone}</p>}
+      {o.phone && <a href={`tel:${o.phone}`} className="text-xs text-espresso/60 hover:underline">{o.phone}</a>}
+
+      <p className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${delivery ? 'bg-crimson text-white' : 'bg-lime text-limeink'}`}>
+        {delivery ? <Bike className="h-3 w-3" /> : <Store className="h-3 w-3" />} {delivery ? 'Delivery' : 'Pickup'}
+      </p>
+
       {o.type === 'custom' ? (
         <p className="mt-1">🎂 {o.flavor} · {o.size}{o.message && <i> “{o.message}”</i>}</p>
       ) : (
-        <>
-          <ul className="mt-1">{o.items.map((i) => <li key={i.id}>{i.qty} × {i.name}</li>)}</ul>
-          <p className="mt-1 font-bold">{formatPrice(o.total)}</p>
-        </>
+        <ul className="mt-1">{o.items.map((i) => <li key={i.id ?? i.pastry_id}>{i.qty} × {i.name}</li>)}</ul>
       )}
+      <p className="mt-1 font-bold">
+        {o.total > 0 ? formatPrice(o.total) : 'Price not set'}
+        {delivery && o.deliveryFee > 0 && o.total > 0 && <span className="font-normal text-espresso/60"> (incl. {formatPrice(o.deliveryFee)} delivery)</span>}
+      </p>
+
       {o.pickupDate && (
-        <p className="mt-1 text-xs font-bold text-crimson">Pickup {o.pickupDate}{o.pickupTime && `, ${o.pickupTime}`}</p>
+        <p className="mt-1 text-xs font-bold text-crimson">{delivery ? 'Deliver' : 'Pickup'} {o.pickupDate}{o.pickupTime && `, ${o.pickupTime}`}</p>
       )}
+      {delivery && (
+        <p className="mt-1 flex gap-1 text-xs"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-crimson" /> {o.deliveryAddress}, {o.deliveryArea}</p>
+      )}
+      <p className="mt-1 flex gap-1 text-xs">
+        <CreditCard className="mt-0.5 h-3.5 w-3.5 shrink-0 text-crimson" />
+        <span>{paymentLabel(o.paymentMethod, o.fulfilment)} · <b className={o.paymentStatus === 'awaiting_online' ? 'text-crimson' : ''}>{PAYMENT_STATUS_LABEL[o.paymentStatus]}</b></span>
+      </p>
+      {o.paymentStatus === 'awaiting_online' && (
+        <button onClick={() => onMarkPaid(o)} className="mt-1 text-xs font-bold text-crimson hover:underline">Mark payment received</button>
+      )}
+
+      {o.type === 'custom' && o.total === 0 && open && (
+        <form className="mt-2 flex gap-1" onSubmit={(e) => { e.preventDefault(); if (Number(price) > 0) { onSetPrice(o, Number(price)); setPrice('') } }}>
+          <input type="number" min="1" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Cake price (Rs.)" aria-label="Cake price" className="min-w-0 flex-1 rounded-xl border-2 border-transparent bg-white px-2 py-1 text-xs outline-none focus:border-strawberry" />
+          <button className="rounded-xl bg-espresso px-2 text-xs font-bold text-white">Set</button>
+        </form>
+      )}
+
+      {delivery && open && (
+        <label className="mt-2 block text-xs font-bold">
+          Rider
+          <select value={o.riderId ?? ''} onChange={(e) => onAssign(o, e.target.value || null)} className="mt-1 w-full rounded-xl border-2 border-transparent bg-white px-2 py-1.5 text-xs outline-none focus:border-strawberry">
+            <option value="">{riders.length ? 'Not assigned' : 'No riders yet (Riders tab)'}</option>
+            {riders.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+          </select>
+        </label>
+      )}
+      {delivery && !open && rider && <p className="mt-1 text-xs text-espresso/60">Delivered by {rider.name}</p>}
+
       <div className="mt-2 flex gap-2">
-        {column.next && (
-          <button onClick={() => onAdvance(o, column.next)} className="flex-1 rounded-full bg-espresso px-3 py-1.5 text-xs font-bold text-white transition hover:scale-105">
-            {column.action} →
+        {next && (
+          <button
+            onClick={() => onAdvance(o, next)}
+            disabled={needsRider}
+            title={needsRider ? 'Assign a rider first' : undefined}
+            className="flex-1 rounded-full bg-espresso px-3 py-1.5 text-xs font-bold text-white transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100"
+          >
+            {action} →
           </button>
         )}
         <button onClick={() => onCancel(o)} className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-crimson hover:bg-strawberry/40">Cancel</button>

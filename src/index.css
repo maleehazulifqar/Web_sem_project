@@ -73,3 +73,45 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   .donut-bob, .cookie-bob, .donut-spin, .bake-rise, .steam, .oven-glow { animation: none !important; }
 }
+
+/* ---------- Welcome hero: full-screen flavour slider ---------- */
+.fh { position: relative; height: calc(100svh - 64px); min-height: 520px; overflow: hidden; user-select: none; touch-action: pan-y;
+  color: var(--ink); transition: color .6s, background-color .6s; --n: clamp(.5px, min(100vw / 1440, (100svh - 64px) / 900), 1.3px); }
+.fh-m { --n: 1px; }
+.fh-slide { position: absolute; inset: 0; overflow: hidden; }
+.fh-frame { position: absolute; }
+.fh-layer { position: absolute; inset: 0; will-change: transform; }
+.fh-word { position: absolute; left: 0; width: 100%; text-align: center; white-space: nowrap; line-height: 1; color: #FFF9F5;
+  font-family: var(--font-display); font-weight: 800; text-shadow: 0 1px 6px rgba(90, 40, 40, .18); }
+.fh-sh { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(43, 27, 29, .25), transparent); filter: blur(calc(var(--u) * 4)); }
+.fh-pc { position: absolute; }
+.fh-corner .fh-pc { filter: blur(calc(var(--u) * 9)); }
+.fh-bob { width: 100%; height: 100%; animation: fh-bob var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes fh-bob {
+  from { transform: translateY(calc(var(--u) * -7)) rotate(calc(var(--r) - 3deg)); }
+  to { transform: translateY(calc(var(--u) * 7)) rotate(calc(var(--r) + 3deg)); }
+}
+.fh-ui { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+.fh-ui button, .fh-ui a { pointer-events: auto; }
+.fh-tabs { position: absolute; left: 50%; top: calc(26 * var(--n)); transform: translateX(-50%); display: flex; gap: calc(64 * var(--n));
+  font: 700 calc(21 * var(--n)) Quicksand, sans-serif; animation: fh-rise 1s .3s both cubic-bezier(.22, .8, .3, 1); }
+.fh-tabs button { padding: calc(6 * var(--n)) 0; background: none; border: 0; color: inherit; cursor: pointer; font: inherit; white-space: nowrap; }
+.fh-ul { position: absolute; left: 0; top: calc(100% + 2 * var(--n)); height: 2px; border-radius: 2px; background: currentColor;
+  transition: transform .6s cubic-bezier(.65, 0, .35, 1), width .6s cubic-bezier(.65, 0, .35, 1); }
+.fh-ar { position: absolute; top: 50%; margin-top: calc(-26 * var(--n)); width: calc(52 * var(--n)); height: calc(52 * var(--n)); display: grid; place-items: center;
+  background: none; border: 0; color: inherit; cursor: pointer; animation: fh-rise 1s .5s both cubic-bezier(.22, .8, .3, 1); }
+.fh-ar svg { width: calc(28 * var(--n)); height: calc(28 * var(--n)); stroke-width: 2; }
+.fh-prev { left: calc(24 * var(--n)); } .fh-next { right: calc(24 * var(--n)); }
+.fh-promo { position: absolute; left: 50%; bottom: calc(22 * var(--n)); transform: translateX(-50%); width: min(92%, calc(640 * var(--n)));
+  text-align: center; animation: fh-rise 1s .55s both cubic-bezier(.22, .8, .3, 1); }
+.fh-promo h2 { font: 800 calc(30 * var(--n)) / 1.1 var(--font-display); animation: pop-in .4s ease-out; }
+.fh-promo p { margin-top: calc(6 * var(--n)); font: 600 calc(17 * var(--n)) / 1.35 Quicksand, sans-serif; animation: pop-in .4s .05s ease-out both; }
+.fh-promo div { margin-top: calc(14 * var(--n)); display: flex; justify-content: center; gap: calc(12 * var(--n)); }
+.fh-promo a { border-radius: 999px; padding: calc(11 * var(--n)) calc(28 * var(--n)); font: 700 calc(16 * var(--n)) Quicksand, sans-serif; text-decoration: none;
+  box-shadow: 0 8px 20px -10px rgba(43, 27, 29, .6); transition: transform .2s, background-color .5s, color .5s; }
+.fh-promo a:hover { transform: scale(1.05); }
+.fh-m .fh-tabs { gap: 22px; font-size: 15px; top: 14px; }
+.fh-m .fh-ar { top: auto; bottom: 150px; margin: 0; width: 44px; height: 44px; } .fh-m .fh-prev { left: 6px; } .fh-m .fh-next { right: 6px; }
+.fh-m .fh-promo h2 { font-size: 24px; } .fh-m .fh-promo p { font-size: 14px; } .fh-m .fh-promo a { padding: 11px 26px; font-size: 15px; }
+@keyframes fh-rise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .fh-bob { animation: none; } .fh-tabs, .fh-ar, .fh-promo, .fh-promo h2, .fh-promo p { animation: none; } .fh-ul { transition: none; } }

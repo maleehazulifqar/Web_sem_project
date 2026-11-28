@@ -8,6 +8,7 @@ import { useToast } from '../hooks/useToast'
 import ConfirmModal from '../components/common/ConfirmModal'
 import LiveDot from '../components/common/LiveDot'
 import OrderProgress from '../components/common/OrderProgress'
+import OrderInfo from '../components/common/OrderInfo'
 import Toast from '../components/common/Toast'
 
 export default function MyOrders() {
@@ -100,7 +101,7 @@ export default function MyOrders() {
 function OrderCard({ order: o, onCancel }) {
   const summary =
     o.type === 'custom'
-      ? `Custom ${o.flavor} cake · ${o.size} · pickup ${o.pickupDate}`
+      ? `Custom ${o.flavor} cake · ${o.size}${o.total === 0 ? ' · price confirmed by the baker' : ''}`
       : o.items.map((i) => `${i.qty}× ${i.name}`).join(', ')
 
   return (
@@ -109,12 +110,12 @@ function OrderCard({ order: o, onCancel }) {
         <div>
           <p className="font-bold">Order #{o.id} <span className="ml-2 rounded-full bg-cream px-2 py-0.5 font-mono text-xs">{o.trackingCode}</span></p>
           <p className="text-sm text-espresso/70">{summary}</p>
-          {o.pickupTime && <p className="text-xs text-espresso/60">Pickup {o.pickupDate}, {o.pickupTime}</p>}
         </div>
-        {o.type === 'cart' && <p className="font-extrabold text-crimson">{formatPrice(o.total)}</p>}
+        {(o.type === 'cart' || o.total > 0) && <p className="font-extrabold text-crimson">{formatPrice(o.total)}</p>}
       </div>
 
-      <OrderProgress status={o.status} />
+      <OrderInfo order={o} />
+      <OrderProgress status={o.status} fulfilment={o.fulfilment} />
 
       {o.status === 'Pending' && (
         <button onClick={onCancel} className="mt-4 text-sm font-bold text-crimson hover:underline">Cancel order</button>

@@ -22,6 +22,7 @@ export default function SettingsPanel({ settings, onSave }) {
     setError('')
     setSaved(false)
     if (form.openTime >= form.closeTime) return setError('Closing time must be after opening time.')
+    if (!(Number(form.deliveryFee) >= 0 && Number(form.deliveryFee) <= 5000)) return setError('Delivery fee must be between 0 and 5000.')
     setSaving(true)
     try {
       await onSave(form)
@@ -49,6 +50,19 @@ export default function SettingsPanel({ settings, onSave }) {
         </Field>
         <Field id="s-close" label="Closes at">
           <input id="s-close" type="time" value={form.closeTime.slice(0, 5)} onChange={(e) => setForm({ ...form, closeTime: e.target.value })} className={fieldClass(false)} />
+        </Field>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="flex cursor-pointer items-center justify-between rounded-2xl bg-cream px-5 py-4">
+          <div>
+            <p className="font-bold">Home delivery</p>
+            <p className="text-xs text-espresso/60">Turn off to allow pickup orders only.</p>
+          </div>
+          <input type="checkbox" checked={form.deliveryEnabled} onChange={(e) => setForm({ ...form, deliveryEnabled: e.target.checked })} className="h-6 w-6 accent-[#BAD62C]" />
+        </label>
+        <Field id="s-fee" label="Delivery fee (Rs.)">
+          <input id="s-fee" type="number" min="0" max="5000" value={form.deliveryFee} onChange={(e) => setForm({ ...form, deliveryFee: e.target.value })} className={fieldClass(false)} />
         </Field>
       </div>
 

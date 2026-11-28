@@ -9,6 +9,7 @@ import OrderFilters, { EMPTY_FILTERS } from '../components/admin/OrderFilters'
 import ReportsPanel from '../components/admin/ReportsPanel'
 import SettingsPanel from '../components/admin/SettingsPanel'
 import AuditLog from '../components/admin/AuditLog'
+import RidersPanel from '../components/admin/RidersPanel'
 import LiveBar from '../components/admin/LiveBar'
 import { useFetch } from '../hooks/useFetch'
 import { useToast } from '../hooks/useToast'
@@ -19,10 +20,12 @@ import { uploadMenuImage } from '../services/storageService'
 import { pastryService } from '../services/pastryService'
 import { orderService } from '../services/orderService'
 import { shopService } from '../services/shopService'
+import { riderService } from '../services/riderService'
 
 const TABS = [
   { key: 'kitchen', label: 'Kitchen' },
   { key: 'menu', label: 'Menu' },
+  { key: 'riders', label: 'Riders' },
   { key: 'reports', label: 'Reports' },
   { key: 'settings', label: 'Shop hours' },
   { key: 'audit', label: 'Audit log' },
@@ -32,6 +35,7 @@ export default function AdminDashboard() {
   const pastriesQuery = useFetch(pastryService.list)
   const ordersQuery = useFetch(orderService.list)
   const settingsQuery = useFetch(shopService.getSettings)
+  const ridersQuery = useFetch(riderService.list)
   const { toast, showToast } = useToast()
   const [tab, setTab] = useState('kitchen')
   const [editing, setEditing] = useState(null)
@@ -52,7 +56,7 @@ export default function AdminDashboard() {
       onInsert: (order) => {
         ordersQuery.setData((list) => [order, ...(list ?? []).filter((o) => o.id !== order.id)])
         playNewOrderChime()
-        showOrderNotification(`New order #${order.id}`, `${order.customerName} · Rs. ${order.total}`)
+        showOrderNotification(`New ${order.fulfilment === 'delivery' ? 'delivery' : 'pickup'} order #${order.id}`, `${order.customerName} · Rs. ${order.total}`)
         showToast(`New order from ${order.customerName} 🧁`)
       },
       onUpdate: (order) => ordersQuery.setData((list) => (list ?? []).map((o) => (o.id === order.id ? order : o))),
@@ -115,7 +119,22 @@ export default function AdminDashboard() {
 
   const advanceOrder = async (order, status) => {
     const res = await attempt(() => orderService.updateStatus(order.id, status), `Order #${order.id} → ${status}`)
-    if (res.ok) ordersQuery.setData((list) => list.map((o) => (o.id === order.id ? { ...o, status } : o)))
+    if (res.ok) ordersQuery.setData((list) => list.map((o) => (o.id === order.id ? { ...o, status, ...(status === 'Delivered' && o.paymentMethod === 'cod' ? { paymentStatus: 'paid' } : {}) } : o)))
+  }
+
+  const assignRider = async (order, riderId) => {
+    const res = await attempt(() => orderService.assignRider(order.id, riderId), riderId ? `Order #${order.id} assigned. The rider has been notified 🛵` : `Order #${order.id} is unassigned`)
+    if (res.ok) ordersQuery.setData((list) => list.map((o) => (o.id === order.id ? { ...o, riderId } : o)))
+  }
+
+  const markPaid = async (order) => {
+    const res = await attempt(() => orderService.markPaid(order.id), `Order #${order.id} marked as paid`)
+    if (res.ok) ordersQuery.setData((list) => list.map((o) => (o.id === order.id ? res.result : o)))
+  }
+
+  const setCustomPrice = async (order, price) => {
+    const res = await attempt(() => orderService.setCustomPrice(order.id, price), `Price saved for order #${order.id}`)
+    if (res.ok) ordersQuery.reload()
   }
 
   const saveSettings = async (form) => {
@@ -169,6 +188,10 @@ export default function AdminDashboard() {
               orders={visibleOrders}
               onAdvance={advanceOrder}
               onCancel={(o) => setConfirm({ type: 'order', item: o })}
+              riders={ridersQuery.data ?? []}
+              onAssign={assignRider}
+              onMarkPaid={markPaid}
+              onSetPrice={setCustomPrice}
             />
           </>
         )}
@@ -187,6 +210,8 @@ export default function AdminDashboard() {
             />
           </div>
         )}
+
+        {tab === 'riders' && <RidersPanel riders={ridersQuery.data ?? []} onChanged={ridersQuery.reload} />}
 
         {tab === 'reports' && <ReportsPanel />}
 

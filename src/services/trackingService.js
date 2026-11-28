@@ -19,6 +19,13 @@ export const trackingService = {
       flavor: d.flavor,
       size: d.size,
       createdAt: d.created_at,
+      fulfilment: d.fulfilment ?? 'pickup',
+      deliveryAddress: d.delivery_address ?? '',
+      deliveryArea: d.delivery_area ?? '',
+      deliveryFee: d.delivery_fee ?? 0,
+      paymentMethod: d.payment_method ?? 'cod',
+      paymentStatus: d.payment_status ?? 'unpaid',
+      riderName: d.rider_name ?? '',
     }
   },
 }

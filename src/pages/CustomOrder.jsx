@@ -12,8 +12,10 @@ import ShopClosedBanner from '../components/shop/ShopClosedBanner'
 import BakingAnimation from '../components/common/BakingAnimation'
 import { useAuth } from '../hooks/useAuth'
 import Field, { fieldClass } from '../components/common/Field'
+import FulfilmentPicker from '../components/shop/FulfilmentPicker'
+import PaymentPicker from '../components/shop/PaymentPicker'
 
-const emptyForm = (flavor = '') => ({ customerName: '', phone: '', flavor, size: '', message: '', pickupDate: '' })
+const emptyForm = (flavor = '') => ({ customerName: '', phone: '', flavor, size: '', message: '', pickupDate: '', fulfilment: 'pickup', address: '', area: '', payment: 'cod' })
 
 export default function CustomOrder() {
   const { state } = useLocation()
@@ -35,6 +37,11 @@ export default function CustomOrder() {
     setErrors((prev) => ({ ...prev, [name]: undefined }))
   }
 
+  const setField = (name, value) => {
+    setForm((prev) => ({ ...prev, [name]: value }))
+    setErrors((prev) => ({ ...prev, [name]: undefined }))
+  }
+
   const submit = async (e) => {
     e.preventDefault()
     const found = validateCustomOrder(form, settings?.closedDays ?? [])
@@ -52,6 +59,10 @@ export default function CustomOrder() {
         size: form.size,
         message: form.message.trim(),
         pickupDate: form.pickupDate,
+        fulfilment: form.fulfilment,
+        address: form.address.trim(),
+        area: form.area.trim(),
+        paymentMethod: form.payment,
         items: [],
         total: 0,
         status: 'Pending',
@@ -123,9 +134,14 @@ export default function CustomOrder() {
           <input id="c-message" name="message" value={form.message} onChange={update} placeholder="Happy Birthday!" className={fieldClass(errors.message)} />
         </Field>
 
-        <Field id="c-date" label="Pickup date" error={errors.pickupDate}>
+        <FulfilmentPicker form={form} errors={errors} onChange={setField} deliveryEnabled={settings?.deliveryEnabled ?? true} deliveryFee={settings?.deliveryFee ?? 0} idPrefix="c" />
+
+        <Field id="c-date" label={form.fulfilment === 'delivery' ? 'Delivery date' : 'Pickup date'} error={errors.pickupDate}>
           <input id="c-date" type="date" name="pickupDate" min={todayISO()} value={form.pickupDate} onChange={update} className={fieldClass(errors.pickupDate)} />
         </Field>
+
+        <PaymentPicker value={form.payment} onChange={(v) => setField('payment', v)} fulfilment={form.fulfilment} />
+        <p className="rounded-2xl bg-cream p-3 text-xs text-espresso/70">The baker confirms the cake price when we call you. {form.fulfilment === 'delivery' ? `A delivery fee of Rs. ${settings?.deliveryFee ?? 0} is added.` : ''}</p>
 
         {submitError && <p className="rounded-2xl bg-crimson/10 p-3 text-sm font-bold text-crimson">{submitError}</p>}
 

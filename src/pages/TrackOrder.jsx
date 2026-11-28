@@ -6,6 +6,7 @@ import { trackingService } from '../services/trackingService'
 import Field, { fieldClass } from '../components/common/Field'
 import OrderProgress from '../components/common/OrderProgress'
 import LiveDot from '../components/common/LiveDot'
+import OrderInfo from '../components/common/OrderInfo'
 
 const REFRESH_MS = 20000
 
@@ -85,11 +86,9 @@ export default function TrackOrder() {
               ? `Custom ${order.flavor} cake · ${order.size}`
               : order.items.map((i) => `${i.qty}× ${i.name}`).join(', ')}
           </p>
-          <p className="text-xs text-espresso/60">
-            Pickup {order.pickupDate}{order.pickupTime && `, ${order.pickupTime}`}
-            {order.type === 'cart' && ` · ${formatPrice(order.total)}`}
-          </p>
-          <OrderProgress status={order.status} />
+          {(order.type === 'cart' || order.total > 0) && <p className="text-xs font-bold text-crimson">Total bill {formatPrice(order.total)}</p>}
+          <OrderInfo order={order} riderName={order.riderName} />
+          <OrderProgress status={order.status} fulfilment={order.fulfilment} />
           <p className="mt-4 text-center text-xs text-espresso/50">Updates automatically every 20 seconds.</p>
         </div>
       )}

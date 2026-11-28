@@ -33,11 +33,16 @@ export function validateCheckoutStep(step, f, closedDays = []) {
     if (!isPhone(f.phone)) e.phone = 'Phone must be exactly 11 digits.'
   }
   if (step === 2) {
-    if (!f.date) e.date = 'Pick a pickup date.'
+    if (!f.date) e.date = f.fulfilment === 'delivery' ? 'Pick a delivery date.' : 'Pick a pickup date.'
     else if (f.date < todayISO()) e.date = 'Pickup date cannot be in the past.'
     else if (isClosedDate(f.date, closedDays)) e.date = 'We are closed on that day. Please choose another date.'
     if (!f.time) e.time = 'Choose a time slot.'
+    if (f.fulfilment === 'delivery') {
+      if (f.address.trim().length < 10) e.address = 'Enter the full address: house, street and a landmark (min 10 characters).'
+      if (f.area.trim().length < 3) e.area = 'Enter your area or locality.'
+    }
   }
+  if (step === 3 && !['cod', 'easypaisa', 'jazzcash'].includes(f.payment)) e.payment = 'Choose a payment method.'
   return e
 }
 
@@ -47,6 +52,10 @@ export function validateCustomOrder(f, closedDays = []) {
   if (!isPhone(f.phone)) e.phone = 'Phone must be exactly 11 digits (e.g. 03001234567).'
   if (!CAKE_FLAVORS.includes(f.flavor)) e.flavor = 'Choose a cake flavor.'
   if (!CAKE_SIZES.includes(f.size)) e.size = 'Choose a cake size.'
+  if (f.fulfilment === 'delivery') {
+    if (f.address.trim().length < 10) e.address = 'Enter the full address: house, street and a landmark (min 10 characters).'
+    if (f.area.trim().length < 3) e.area = 'Enter your area or locality.'
+  }
   if (f.message.length > MAX_FROSTING_LENGTH) e.message = `Message can be at most ${MAX_FROSTING_LENGTH} characters.`
   if (!f.pickupDate) e.pickupDate = 'Pick a pickup date.'
   else if (f.pickupDate <= todayISO()) e.pickupDate = 'Pickup date must be in the future.'

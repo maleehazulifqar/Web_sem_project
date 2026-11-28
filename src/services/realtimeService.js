@@ -18,6 +18,7 @@ const DOWN = ['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED']
  * Live order changes. Row Level Security decides what arrives:
  *  - scope 'all'  (admin): every order
  *  - scope 'mine' (customer): only the signed-in customer's orders
+ *  - scope 'rider': only the orders assigned to the signed-in rider
  * Reconnects by itself. After a reconnect `onStatus('SUBSCRIBED')` fires again, so the
  * caller can reload to pick up anything missed while offline.
  * Returns a stop() function.
@@ -35,7 +36,8 @@ export function watchOrders({ scope, onInsert, onUpdate, onDelete, onStatus }) {
     if (token) client.realtime.setAuth(token)
     if (channel) client.removeChannel(channel)
 
-    const filter = scope === 'mine' ? { filter: `user_id=eq.${getCurrentUserId()}` } : {}
+    const filter = scope === 'mine' ? { filter: `user_id=eq.${getCurrentUserId()}` }
+      : scope === 'rider' ? { filter: `rider_id=eq.${getCurrentUserId()}` } : {}
     channel = client
       .channel(`orders-${scope}-${Date.now()}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders', ...filter }, (p) => onInsert(fromOrderRow(p.new)))

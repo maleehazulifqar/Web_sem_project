@@ -13,11 +13,13 @@ const MyOrders = lazy(() => import('./pages/MyOrders'))
 const Login = lazy(() => import('./pages/Login'))
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 const TrackOrder = lazy(() => import('./pages/TrackOrder'))
+const RiderPortal = lazy(() => import('./pages/RiderPortal'))
 
 /** Guests see the welcome page. The menu is shown only after login or sign up. */
 function Home() {
   const { user, ready } = useAuth()
   if (!ready) return <p className="py-24 text-center font-bold text-espresso/60">Warming up the ovens…</p>
+  if (user?.role === 'rider') return <Navigate to="/rider" replace />
   return user ? <Storefront /> : <Welcome />
 }
 
@@ -32,6 +34,7 @@ export default function App() {
           <Route path="/my-orders" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
           <Route path="/track" element={<TrackOrder />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/rider" element={<ProtectedRoute role="rider"><RiderPortal /></ProtectedRoute>} />
           <Route path="/admin" element={<ProtectedRoute role="admin"><AdminDashboard /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
