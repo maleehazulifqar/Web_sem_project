@@ -30,4 +30,11 @@ body {
 
 @keyframes float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-14px) rotate(2deg); } }
 .float { animation: float 5s ease-in-out infinite; }
+
 html { scroll-behavior: smooth; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .float, .pop-in { animation: none; }
+  .reveal { transition: none; opacity: 1; transform: none; }
+}

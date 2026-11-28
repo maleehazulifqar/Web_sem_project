@@ -1,10 +1,10 @@
-import { Plus, Palette } from 'lucide-react'
+import { Palette, Plus } from 'lucide-react'
+import { CUSTOMIZABLE_CATEGORIES } from '../../config/constants'
+import { formatPrice, imageFallback } from '../../lib/format'
 
-import { imageFallback } from '../utils/fallback'
-
-export default function PastryCard({ pastry, onAddToCart, onSelectCustomize }) {
+export default function PastryCard({ pastry, onAddToCart, onCustomize }) {
   const { name, category, price, image, inStock, bestSeller, description } = pastry
-  const canCustomize = category === 'Cakes' || category === 'Cupcakes'
+  const canCustomize = CUSTOMIZABLE_CATEGORIES.includes(category)
 
   return (
     <article className="pop-in group flex flex-col overflow-hidden rounded-3xl bg-white shadow-soft transition duration-300 hover:-translate-y-1 hover:shadow-xl">
@@ -33,12 +33,13 @@ export default function PastryCard({ pastry, onAddToCart, onSelectCustomize }) {
         <p className="line-clamp-2 flex-1 text-sm text-espresso/70">{description}</p>
 
         <div className="mt-2 flex items-center justify-between">
-          <span className="text-xl font-extrabold text-crimson">Rs. {price.toLocaleString()}</span>
+          <span className="text-xl font-extrabold text-crimson">{formatPrice(price)}</span>
           <div className="flex gap-2">
             {canCustomize && (
               <button
-                onClick={() => onSelectCustomize(pastry)}
+                onClick={() => onCustomize(pastry)}
                 title="Customize this"
+                aria-label={`Customize ${name}`}
                 className="rounded-full bg-strawberry/40 p-2.5 text-crimson transition hover:bg-strawberry"
               >
                 <Palette className="h-4 w-4" />

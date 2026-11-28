@@ -1,5 +1,15 @@
 const EMOJI = { Cakes: '🍰', Cupcakes: '🧁', Cookies: '🍪', Donuts: '🍩', Brownies: '🍫', Pastries: '🥐' }
 
+export const formatPrice = (amount) => `Rs. ${Number(amount || 0).toLocaleString()}`
+
+/** Today's date in the user's local timezone as YYYY-MM-DD (toISOString alone would use UTC). */
+export function todayISO() {
+  const d = new Date()
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
+  return d.toISOString().slice(0, 10)
+}
+
+/** Placeholder image (an emoji on a pink tile) shown when a pastry photo fails to load. */
 export const imageFallback = (category) =>
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(

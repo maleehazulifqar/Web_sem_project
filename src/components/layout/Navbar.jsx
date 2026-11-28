@@ -1,15 +1,17 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { Cloud, ShoppingBag, LogIn, LogOut, ShieldCheck } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
-import { useCart } from '../context/CartContext'
+import { Cloud, LogIn, LogOut, ShieldCheck, ShoppingBag } from 'lucide-react'
+import { useAuth } from '../../hooks/useAuth'
+import { useCart } from '../../hooks/useCart'
 
 const linkClass = ({ isActive }) =>
   `rounded-full px-4 py-2 text-sm font-bold transition-all duration-200 ${
     isActive ? 'bg-crimson text-white shadow-soft' : 'text-espresso hover:bg-strawberry/40'
   }`
 
+const ghostButton = 'flex items-center gap-1 rounded-full px-3 py-2 text-sm font-bold text-espresso transition hover:bg-strawberry/40'
+
 export default function Navbar() {
-  const { user, isAdmin, logout } = useAuth()
+  const { user, isAdmin, signOut } = useAuth()
   const { count, setCartOpen } = useCart()
   const navigate = useNavigate()
 
@@ -21,8 +23,8 @@ export default function Navbar() {
     }
   }
 
-  const handleLogout = () => {
-    logout()
+  const handleSignOut = async () => {
+    await signOut()
     navigate('/')
   }
 
@@ -51,24 +53,18 @@ export default function Navbar() {
               <span className="hidden rounded-full bg-strawberry/40 px-3 py-1 text-xs font-bold sm:inline">
                 Hi, {user.name.split(' ')[0]}
               </span>
-              <button
-                onClick={handleLogout}
-                className="flex items-center gap-1 rounded-full px-3 py-2 text-sm font-bold text-espresso transition hover:bg-strawberry/40"
-              >
+              <button onClick={handleSignOut} className={ghostButton}>
                 <LogOut className="h-4 w-4" /> Logout
               </button>
             </>
           ) : (
-            <Link
-              to="/login"
-              className="flex items-center gap-1 rounded-full px-3 py-2 text-sm font-bold text-espresso transition hover:bg-strawberry/40"
-            >
+            <Link to="/login" className={ghostButton}>
               <LogIn className="h-4 w-4" /> Login
             </Link>
           )}
           <button
             onClick={openCart}
-            aria-label="Open cart"
+            aria-label={`Open cart (${count} items)`}
             className="relative rounded-full bg-crimson p-2.5 text-white shadow-soft transition hover:scale-105"
           >
             <ShoppingBag className="h-5 w-5" />

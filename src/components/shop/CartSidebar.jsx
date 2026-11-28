@@ -1,14 +1,13 @@
 import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react'
-import { useCart } from '../context/CartContext'
+import { useCart } from '../../hooks/useCart'
+import { formatPrice } from '../../lib/format'
 
-export default function CartSidebar({ onCheckout, placing }) {
-  const { items, total, count, increase, decrease, removeItem, cartOpen, setCartOpen } = useCart()
+export default function CartSidebar({ onCheckout }) {
+  const { items, total, count, changeQty, removeItem, cartOpen, setCartOpen } = useCart()
 
   return (
     <>
-      {cartOpen && (
-        <div className="fixed inset-0 z-40 bg-espresso/40 lg:hidden" onClick={() => setCartOpen(false)} />
-      )}
+      {cartOpen && <div className="fixed inset-0 z-40 bg-espresso/40 lg:hidden" onClick={() => setCartOpen(false)} />}
       <aside
         className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col bg-white p-5 shadow-2xl transition-transform duration-300
           ${cartOpen ? 'translate-x-0' : 'translate-x-full'}
@@ -19,7 +18,7 @@ export default function CartSidebar({ onCheckout, placing }) {
             <ShoppingBag className="h-6 w-6" /> Your Cart
             <span className="rounded-full bg-lime px-2 py-0.5 text-xs font-bold text-limeink">{count}</span>
           </h2>
-          <button onClick={() => setCartOpen(false)} className="rounded-full p-2 hover:bg-strawberry/30 lg:hidden">
+          <button onClick={() => setCartOpen(false)} aria-label="Close cart" className="rounded-full p-2 hover:bg-strawberry/30 lg:hidden">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -37,18 +36,18 @@ export default function CartSidebar({ onCheckout, placing }) {
                 <img src={item.image} alt="" className="h-14 w-14 rounded-xl bg-strawberry object-cover" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold">{item.name}</p>
-                  <p className="text-sm font-bold text-crimson">Rs. {(item.price * item.qty).toLocaleString()}</p>
+                  <p className="text-sm font-bold text-crimson">{formatPrice(item.price * item.qty)}</p>
                   <div className="mt-1 flex items-center gap-2">
-                    <button onClick={() => decrease(item.id)} className="rounded-full bg-white p-1 shadow transition hover:bg-strawberry/40">
+                    <button aria-label="Decrease quantity" onClick={() => changeQty(item.id, -1)} className="rounded-full bg-white p-1 shadow transition hover:bg-strawberry/40">
                       <Minus className="h-3 w-3" />
                     </button>
                     <span className="w-5 text-center text-sm font-bold">{item.qty}</span>
-                    <button onClick={() => increase(item.id)} className="rounded-full bg-white p-1 shadow transition hover:bg-strawberry/40">
+                    <button aria-label="Increase quantity" onClick={() => changeQty(item.id, 1)} className="rounded-full bg-white p-1 shadow transition hover:bg-strawberry/40">
                       <Plus className="h-3 w-3" />
                     </button>
                   </div>
                 </div>
-                <button onClick={() => removeItem(item.id)} className="rounded-full p-2 text-crimson transition hover:bg-strawberry/40">
+                <button aria-label={`Remove ${item.name}`} onClick={() => removeItem(item.id)} className="rounded-full p-2 text-crimson transition hover:bg-strawberry/40">
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -59,14 +58,14 @@ export default function CartSidebar({ onCheckout, placing }) {
         <div className="mt-4 border-t border-strawberry/40 pt-4">
           <div className="mb-3 flex justify-between text-lg font-extrabold">
             <span>Total</span>
-            <span className="text-crimson">Rs. {total.toLocaleString()}</span>
+            <span className="text-crimson">{formatPrice(total)}</span>
           </div>
           <button
             onClick={onCheckout}
-            disabled={items.length === 0 || placing}
+            disabled={items.length === 0}
             className="w-full rounded-full bg-crimson py-3 font-bold text-white shadow-soft transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:shadow-none disabled:hover:scale-100"
           >
-            {placing ? 'Placing order…' : 'Place Order'}
+            Place Order
           </button>
         </div>
       </aside>
