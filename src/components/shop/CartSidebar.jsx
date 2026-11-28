@@ -2,7 +2,7 @@ import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react'
 import { useCart } from '../../hooks/useCart'
 import { formatPrice } from '../../lib/format'
 
-export default function CartSidebar({ onCheckout }) {
+export default function CartSidebar({ onCheckout, closedReason = '' }) {
   const { items, total, count, changeQty, removeItem, cartOpen, setCartOpen } = useCart()
 
   return (
@@ -60,9 +60,10 @@ export default function CartSidebar({ onCheckout }) {
             <span>Total</span>
             <span className="text-crimson">{formatPrice(total)}</span>
           </div>
+          {closedReason && <p className="mb-3 rounded-2xl bg-strawberry/30 p-3 text-center text-sm font-bold text-crimson">{closedReason}</p>}
           <button
             onClick={onCheckout}
-            disabled={items.length === 0}
+            disabled={items.length === 0 || !!closedReason}
             className="w-full rounded-full bg-crimson py-3 font-bold text-white shadow-soft transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:shadow-none disabled:hover:scale-100"
           >
             Place Order

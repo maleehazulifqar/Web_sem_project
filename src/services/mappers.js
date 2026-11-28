@@ -9,6 +9,7 @@ export const fromPastryRow = (r) => ({
   price: r.price,
   image: r.image,
   inStock: r.in_stock,
+  stockQty: r.stock_qty,
   bestSeller: r.best_seller,
   description: r.description,
 })
@@ -20,6 +21,7 @@ export const toPastryRow = (p) => ({
   price: p.price,
   image: p.image,
   in_stock: p.inStock,
+  stock_qty: p.stockQty,
   best_seller: p.bestSeller,
   description: p.description,
 })
@@ -39,23 +41,31 @@ export const fromOrderRow = (r) => ({
   items: r.items ?? [],
   total: r.total,
   status: r.status,
+  trackingCode: r.tracking_code,
   createdAt: r.created_at,
 })
 
-export const toOrderRow = (o) => ({
-  user_id: o.userId ?? null,
-  type: o.type,
-  email: o.email ?? '',
-  customer_name: o.customerName,
-  phone: o.phone,
-  flavor: o.flavor ?? '',
-  size: o.size ?? '',
-  message: o.message ?? '',
-  pickup_date: o.pickupDate,
-  pickup_time: o.pickupTime ?? '',
-  items: o.items ?? [],
-  total: o.total ?? 0,
-  status: o.status ?? 'Pending',
+export const fromSettingsRow = (r) => ({
+  acceptingOrders: r.accepting_orders,
+  openTime: r.open_time,
+  closeTime: r.close_time,
+  closedDays: r.closed_days ?? [],
+})
+
+export const toSettingsRow = (s) => ({
+  accepting_orders: s.acceptingOrders,
+  open_time: s.openTime,
+  close_time: s.closeTime,
+  closed_days: s.closedDays,
+})
+
+export const fromEventRow = (r) => ({
+  id: r.id,
+  orderId: r.order_id,
+  actorId: r.actor_id,
+  fromStatus: r.from_status,
+  toStatus: r.to_status,
+  createdAt: r.created_at,
 })
 
 /** PostgREST returns an empty array when Row Level Security hides or blocks the row. */

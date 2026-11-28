@@ -11,6 +11,11 @@ React + Vite storefront and baker dashboard, backed by Supabase (Postgres, Auth,
 - **API calls**: `fetch`-based async calls with GET, POST, PATCH (update) and DELETE, timeouts and error mapping (`src/lib/http.js`).
 - **CRUD**: admin creates, reads, updates and deletes pastries and orders. Customers read and cancel their own orders.
 - **Authentication**: Supabase Auth (hashed passwords, JWT sessions, automatic token refresh).
+- **Business**: shop hours and closed days, automatic stock reduction and return on cancel, server-side prices (`place_order`), audit log of every status change, admin reports (today / 7 days / month, best sellers) with CSV export, menu photo upload to Supabase Storage.
+- **Live**: the kitchen gets new orders instantly (chime, browser notification, no refresh). Customers see status changes on My Orders as they happen.
+- **Guests**: every order gets a tracking code (SC-XXXXXX). The `/track` page shows the status with the code and phone number.
+- **Capacity**: each pickup slot has a limit (default 10). Full slots are disabled at checkout.
+- **App**: installable as a PWA. The app shell works offline; orders always need the internet.
 - **Security**: Row Level Security on every table, encrypted client storage (AES-GCM), strict CSP and security headers (`vercel.json`), input validation on the client and constraints in the database.
 
 ## Project structure
@@ -44,6 +49,8 @@ supabase/
 1. In Supabase open **SQL Editor → New query**.
 2. Paste the contents of `supabase/schema.sql` and run it.
 3. Paste `supabase/seed.sql` and run it to load sample pastries.
+3a. Run `supabase/migration_business.sql` (shop hours, stock, audit log, reports, menu image storage). Run it once, after `schema.sql`.
+3b. Run `supabase/migration_live.sql` (Realtime, slot capacity, tracking codes). Run it once, after `migration_business.sql`.
 4. **Authentication → Providers → Email**: keep it enabled. Turn "Confirm email" on or off as you prefer.
 
 ### 3. Configure environment variables

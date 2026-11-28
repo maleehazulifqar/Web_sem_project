@@ -3,6 +3,7 @@ import { Minus, Plus } from 'lucide-react'
 import { BOX_SIZES } from '../../config/constants'
 import { formatPrice, imageFallback } from '../../lib/format'
 
+/** Builds a box from individual pastries. Each pick goes into the cart as a normal line item. */
 export default function BoxBuilder({ pastries, onAddBox }) {
   const [size, setSize] = useState(6)
   const [picks, setPicks] = useState({}) // { [pastryId]: quantity }
@@ -26,12 +27,7 @@ export default function BoxBuilder({ pastries, onAddBox }) {
   }
 
   const addBox = () => {
-    onAddBox({
-      id: `box-${Date.now()}`,
-      name: `Box of ${size}: ${chosen.map((p) => `${picks[p.id]}× ${p.name}`).join(', ')}`,
-      price,
-      image: chosen[0].image,
-    })
+    onAddBox(chosen.map((pastry) => ({ pastry, qty: picks[pastry.id] })))
     setPicks({})
   }
 

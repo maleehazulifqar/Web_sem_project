@@ -1,20 +1,38 @@
-import { useState } from 'react'
-import { CheckCircle2, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CheckCircle2, Copy, X } from 'lucide-react'
 import { PICKUP_SLOTS } from '../../config/constants'
 import { formatPrice, todayISO } from '../../lib/format'
 import { validateCheckoutStep } from '../../lib/validators'
+import { shopService } from '../../services/shopService'
 import { useAuth } from '../../hooks/useAuth'
 import Field, { fieldClass } from '../common/Field'
+import BakingAnimation from '../common/BakingAnimation'
 
 const TITLES = ['Who is it for?', 'When can you pick up?', 'Check your order']
 
-export default function CheckoutModal({ items, total, onClose, onSubmit }) {
+export default function CheckoutModal({ items, total, closedDays, onClose, onSubmit }) {
   const { user } = useAuth()
   const [step, setStep] = useState(1)
   const [form, setForm] = useState({ name: user?.name ?? '', phone: '', note: '', date: '', time: '' })
   const [errors, setErrors] = useState({})
   const [sending, setSending] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  const [slots, setSlots] = useState(null) // { [slot]: remaining } for the chosen date
+  const [tracking, setTracking] = useState('')
+  const [copied, setCopied] = useState(false)
+
+  // Live slot capacity for the chosen date. Full slots cannot be picked.
+  useEffect(() => {
+    if (!form.date) return
+    let alive = true
+    setSlots(null)
+    shopService.slotAvailability(form.date)
+      .then((s) => alive && setSlots(s))
+      .catch(() => alive && setSlots({}))
+    return () => {
+      alive = false
+    }
+  }, [form.date])
 
   const update = (name, value) => {
     setForm((prev) => ({ ...prev, [name]: value }))
@@ -22,7 +40,8 @@ export default function CheckoutModal({ items, total, onClose, onSubmit }) {
   }
 
   const next = () => {
-    const found = validateCheckoutStep(step, form)
+    const found = validateCheckoutStep(step, form, closedDays)
+    if (step === 2 && slots && slots[form.time] === 0) found.time = 'That slot just filled up. Please choose another.'
     setErrors(found)
     if (Object.keys(found).length === 0) setStep((s) => s + 1)
   }
@@ -31,13 +50,20 @@ export default function CheckoutModal({ items, total, onClose, onSubmit }) {
     setSending(true)
     setSubmitError('')
     try {
-      await onSubmit(form)
+      const result = await onSubmit(form)
+      setTracking(result?.trackingCode ?? '')
       setStep(4)
     } catch (err) {
       setSubmitError(err.message)
     } finally {
       setSending(false)
     }
+  }
+
+  const copyCode = async () => {
+    await navigator.clipboard?.writeText(tracking)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
   }
 
   return (
@@ -47,7 +73,15 @@ export default function CheckoutModal({ items, total, onClose, onSubmit }) {
           <div className="py-6 text-center">
             <CheckCircle2 className="mx-auto h-16 w-16 text-lime" />
             <h3 className="mt-3 font-display text-3xl font-bold text-crimson">Sent to the kitchen!</h3>
-            <p className="mt-2 text-sm text-espresso/70">The baker has your order. We&apos;ll confirm over phone or WhatsApp.</p>
+            <p className="mt-2 text-sm text-espresso/70">Save this code to track your order. You will need it with your phone number.</p>
+            {tracking && (
+              <div className="mt-4 rounded-2xl bg-cream p-4">
+                <p className="font-display text-3xl font-extrabold tracking-widest text-crimson">{tracking}</p>
+                <button onClick={copyCode} className="mt-2 inline-flex items-center gap-1 text-sm font-bold text-espresso/70 hover:underline">
+                  <Copy className="h-4 w-4" /> {copied ? 'Copied!' : 'Copy code'}
+                </button>
+              </div>
+            )}
             <button onClick={onClose} className="mt-6 rounded-full bg-crimson px-6 py-3 font-bold text-white">Done</button>
           </div>
         ) : (
@@ -82,19 +116,27 @@ export default function CheckoutModal({ items, total, onClose, onSubmit }) {
                   <input id="co-date" type="date" min={todayISO()} value={form.date} onChange={(e) => update('date', e.target.value)} className={fieldClass(errors.date)} />
                 </Field>
                 <div className="grid grid-cols-2 gap-2">
-                  {PICKUP_SLOTS.map((slot) => (
-                    <button
-                      key={slot}
-                      type="button"
-                      aria-pressed={form.time === slot}
-                      onClick={() => update('time', slot)}
-                      className={`rounded-2xl py-3 text-sm font-bold transition ${
-                        form.time === slot ? 'bg-crimson text-white' : 'bg-cream hover:bg-strawberry/40'
-                      }`}
-                    >
-                      {slot}
-                    </button>
-                  ))}
+                  {PICKUP_SLOTS.map((slot) => {
+                    const left = slots?.[slot]
+                    const full = left === 0
+                    return (
+                      <button
+                        key={slot}
+                        type="button"
+                        disabled={full || !form.date}
+                        aria-pressed={form.time === slot}
+                        onClick={() => update('time', slot)}
+                        className={`rounded-2xl py-3 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                          form.time === slot ? 'bg-crimson text-white' : 'bg-cream hover:bg-strawberry/40'
+                        }`}
+                      >
+                        {slot}
+                        <span className="block text-xs font-normal opacity-80">
+                          {!form.date ? 'Pick a date' : left === undefined ? 'Checking…' : full ? 'Full' : `${left} left`}
+                        </span>
+                      </button>
+                    )
+                  })}
                 </div>
                 {errors.time && <p className="text-sm font-bold text-crimson">{errors.time}</p>}
               </div>
@@ -116,10 +158,12 @@ export default function CheckoutModal({ items, total, onClose, onSubmit }) {
                 </ul>
                 <p>👤 {form.name} · {form.phone}</p>
                 <p>📅 {form.date} · {form.time}</p>
-                <p className="rounded-2xl bg-strawberry/30 p-3 text-xs">Payment happens once the kitchen confirms. Nothing is charged on this site.</p>
+                <p className="rounded-2xl bg-strawberry/30 p-3 text-xs">The final price is calculated by our server. Payment happens once the kitchen confirms.</p>
                 {submitError && <p className="rounded-2xl bg-crimson/10 p-3 font-bold text-crimson">{submitError}</p>}
               </div>
             )}
+
+            {sending && <BakingAnimation label="Sending to the kitchen…" />}
 
             <div className="mt-6 flex gap-2">
               {step > 1 && (

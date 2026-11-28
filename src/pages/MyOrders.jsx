@@ -1,27 +1,56 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check } from 'lucide-react'
-import { ORDER_STATUSES } from '../config/constants'
 import { formatPrice } from '../lib/format'
 import { orderService } from '../services/orderService'
+import { watchOrders } from '../services/realtimeService'
 import { useFetch } from '../hooks/useFetch'
 import { useToast } from '../hooks/useToast'
 import ConfirmModal from '../components/common/ConfirmModal'
+import LiveDot from '../components/common/LiveDot'
+import OrderProgress from '../components/common/OrderProgress'
 import Toast from '../components/common/Toast'
 
 export default function MyOrders() {
-  const { data, loading, error, setData } = useFetch(orderService.list) // RLS returns only this customer's orders
+  const { data, loading, error, setData, reload } = useFetch(orderService.list) // RLS: only this customer's orders
   const { toast, showToast } = useToast()
   const [toCancel, setToCancel] = useState(null)
+  const [live, setLive] = useState('connecting')
   const orders = data ?? []
+  const latest = useRef(orders)
+  latest.current = orders
+
+  // Live updates: the tracker moves on its own when the baker changes the status.
+  useEffect(() => {
+    let wasDown = false
+    return watchOrders({
+      scope: 'mine',
+      onInsert: (order) => setData((list) => [order, ...(list ?? []).filter((o) => o.id !== order.id)]),
+      onUpdate: (order) => {
+        const before = latest.current.find((o) => o.id === order.id)
+        if (before && before.status !== order.status) showToast(`Order #${order.id} is now ${order.status} 🧁`)
+        setData((list) => (list ?? []).map((o) => (o.id === order.id ? order : o)))
+      },
+      onDelete: (id) => setData((list) => (list ?? []).filter((o) => o.id !== id)),
+      onStatus: (s) => {
+        if (s === 'SUBSCRIBED') {
+          setLive('live')
+          if (wasDown) reload() // catch anything missed while offline
+        } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(s)) {
+          wasDown = true
+          setLive('offline')
+        }
+      },
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const cancel = async () => {
     const id = toCancel.id
     setToCancel(null)
     try {
       await orderService.remove(id)
-      setData((list) => list.filter((o) => o.id !== id))
-      showToast('Order cancelled')
+      setData((list) => (list ?? []).filter((o) => o.id !== id))
+      showToast('Order cancelled. Stock has been returned.')
     } catch (err) {
       showToast(err.message, 'error')
     }
@@ -29,8 +58,13 @@ export default function MyOrders() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="font-display text-4xl font-extrabold text-crimson">My Orders</h1>
-      <p className="text-espresso/70">Follow your treats from oven to doorstep.</p>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 className="font-display text-4xl font-extrabold text-crimson">My Orders</h1>
+          <p className="text-espresso/70">Follow your treats from oven to doorstep.</p>
+        </div>
+        <LiveDot state={live} />
+      </div>
 
       {loading ? (
         <p className="py-16 text-center font-bold text-espresso/60">Loading…</p>
@@ -53,7 +87,7 @@ export default function MyOrders() {
       <ConfirmModal
         open={!!toCancel}
         title="Cancel this order?"
-        message="The baker hasn't started yet, so it's free to cancel."
+        message="The baker hasn't started yet, so it's free to cancel. The stock goes back on the menu."
         confirmLabel="Cancel order"
         onConfirm={cancel}
         onCancel={() => setToCancel(null)}
@@ -64,7 +98,6 @@ export default function MyOrders() {
 }
 
 function OrderCard({ order: o, onCancel }) {
-  const step = ORDER_STATUSES.indexOf(o.status)
   const summary =
     o.type === 'custom'
       ? `Custom ${o.flavor} cake · ${o.size} · pickup ${o.pickupDate}`
@@ -74,25 +107,14 @@ function OrderCard({ order: o, onCancel }) {
     <div className="pop-in rounded-3xl bg-white p-6 shadow-soft">
       <div className="flex justify-between gap-2">
         <div>
-          <p className="font-bold">Order #{o.id}</p>
+          <p className="font-bold">Order #{o.id} <span className="ml-2 rounded-full bg-cream px-2 py-0.5 font-mono text-xs">{o.trackingCode}</span></p>
           <p className="text-sm text-espresso/70">{summary}</p>
+          {o.pickupTime && <p className="text-xs text-espresso/60">Pickup {o.pickupDate}, {o.pickupTime}</p>}
         </div>
         {o.type === 'cart' && <p className="font-extrabold text-crimson">{formatPrice(o.total)}</p>}
       </div>
 
-      <ol className="mt-5 flex items-center" aria-label={`Order status: ${o.status}`}>
-        {ORDER_STATUSES.map((s, i) => (
-          <li key={s} className="flex flex-1 items-center last:flex-none">
-            <div className="flex flex-col items-center gap-1">
-              <span className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${i <= step ? 'bg-lime text-limeink' : 'bg-cream text-espresso/40'}`}>
-                {i <= step ? <Check className="h-4 w-4" /> : i + 1}
-              </span>
-              <span className="text-[11px] font-bold">{s}</span>
-            </div>
-            {i < ORDER_STATUSES.length - 1 && <span className={`mx-1 mb-5 h-1 flex-1 rounded ${i < step ? 'bg-lime' : 'bg-cream'}`} />}
-          </li>
-        ))}
-      </ol>
+      <OrderProgress status={o.status} />
 
       {o.status === 'Pending' && (
         <button onClick={onCancel} className="mt-4 text-sm font-bold text-crimson hover:underline">Cancel order</button>
@@ -100,3 +122,4 @@ function OrderCard({ order: o, onCancel }) {
     </div>
   )
 }
+

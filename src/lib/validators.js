@@ -1,4 +1,5 @@
 import { CAKE_FLAVORS, CAKE_SIZES, CATEGORIES, MAX_FROSTING_LENGTH } from '../config/constants'
+import { isClosedDate } from './shopHours'
 import { todayISO } from './format'
 
 export const isPhone = (value) => /^\d{11}$/.test(value)
@@ -11,17 +12,21 @@ export const isHttpsUrl = (value) => {
   }
 }
 
-/** Each validator returns an object of { fieldName: message }. Empty object means valid. */
+/** Each validator returns { fieldName: message }. An empty object means valid. */
 export function validatePastry(f) {
   const e = {}
   if (f.name.trim().length < 2) e.name = 'Name must be at least 2 characters.'
   if (!CATEGORIES.includes(f.category)) e.category = 'Pick a category.'
   if (!(Number(f.price) > 0)) e.price = 'Price must be greater than 0.'
-  if (!isHttpsUrl(f.image.trim())) e.image = 'Enter a valid https image URL.'
+  if (f.stockQty === '' || !Number.isInteger(Number(f.stockQty)) || Number(f.stockQty) < 0) {
+    e.stockQty = 'Stock must be a whole number, 0 or more.'
+  }
+  // Either a photo file or a https URL is required (an existing URL is kept when editing).
+  if (!f.imageFile && !isHttpsUrl(f.image.trim())) e.image = 'Upload a photo or enter a valid https image URL.'
   return e
 }
 
-export function validateCheckoutStep(step, f) {
+export function validateCheckoutStep(step, f, closedDays = []) {
   const e = {}
   if (step === 1) {
     if (f.name.trim().length < 3) e.name = 'Enter your name (min 3 characters).'
@@ -30,12 +35,13 @@ export function validateCheckoutStep(step, f) {
   if (step === 2) {
     if (!f.date) e.date = 'Pick a pickup date.'
     else if (f.date < todayISO()) e.date = 'Pickup date cannot be in the past.'
+    else if (isClosedDate(f.date, closedDays)) e.date = 'We are closed on that day. Please choose another date.'
     if (!f.time) e.time = 'Choose a time slot.'
   }
   return e
 }
 
-export function validateCustomOrder(f) {
+export function validateCustomOrder(f, closedDays = []) {
   const e = {}
   if (f.customerName.trim().length < 3) e.customerName = 'Name must be at least 3 characters.'
   if (!isPhone(f.phone)) e.phone = 'Phone must be exactly 11 digits (e.g. 03001234567).'
@@ -44,6 +50,7 @@ export function validateCustomOrder(f) {
   if (f.message.length > MAX_FROSTING_LENGTH) e.message = `Message can be at most ${MAX_FROSTING_LENGTH} characters.`
   if (!f.pickupDate) e.pickupDate = 'Pick a pickup date.'
   else if (f.pickupDate <= todayISO()) e.pickupDate = 'Pickup date must be in the future.'
+  else if (isClosedDate(f.pickupDate, closedDays)) e.pickupDate = 'We are closed on that day. Please choose another date.'
   return e
 }
 

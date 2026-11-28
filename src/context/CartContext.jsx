@@ -1,9 +1,10 @@
 import { createContext, useCallback, useEffect, useMemo, useState } from 'react'
-import { secureGet, secureSet } from '../lib/secureStorage'
+import { secureGet, secureRemove, secureSet } from '../lib/secureStorage'
 
 export const CartContext = createContext(null)
 
 const STORAGE_KEY = 'cart'
+const MAX_QTY = 50
 
 export function CartProvider({ children }) {
   const [items, setItems] = useState([])
@@ -21,24 +22,29 @@ export function CartProvider({ children }) {
     }
   }, [])
 
+  // Persist while there are items; remove the stored copy once the cart is empty.
   useEffect(() => {
-    if (ready) secureSet(STORAGE_KEY, items)
+    if (!ready) return
+    if (items.length) secureSet(STORAGE_KEY, items)
+    else secureRemove(STORAGE_KEY)
   }, [items, ready])
 
-  const addItem = useCallback(
-    (product) =>
-      setItems((prev) => {
-        if (prev.some((i) => i.id === product.id)) {
-          return prev.map((i) => (i.id === product.id ? { ...i, qty: i.qty + 1 } : i))
-        }
-        return [...prev, { id: product.id, name: product.name, price: product.price, image: product.image, qty: 1 }]
-      }),
-    [],
-  )
+  const addItem = useCallback((product, qty = 1) => {
+    setItems((prev) => {
+      if (prev.some((i) => i.id === product.id)) {
+        return prev.map((i) => (i.id === product.id ? { ...i, qty: Math.min(i.qty + qty, MAX_QTY) } : i))
+      }
+      return [...prev, { id: product.id, name: product.name, price: product.price, image: product.image, qty: Math.min(qty, MAX_QTY) }]
+    })
+  }, [])
 
   const changeQty = useCallback(
     (id, delta) =>
-      setItems((prev) => prev.map((i) => (i.id === id ? { ...i, qty: i.qty + delta } : i)).filter((i) => i.qty > 0)),
+      setItems((prev) =>
+        prev
+          .map((i) => (i.id === id ? { ...i, qty: Math.min(i.qty + delta, MAX_QTY) } : i))
+          .filter((i) => i.qty > 0),
+      ),
     [],
   )
 

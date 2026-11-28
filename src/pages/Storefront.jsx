@@ -7,6 +7,7 @@ import BoxBuilder from '../components/shop/BoxBuilder'
 import Menu from '../components/shop/Menu'
 import CartSidebar from '../components/shop/CartSidebar'
 import CheckoutModal from '../components/shop/CheckoutModal'
+import ShopClosedBanner from '../components/shop/ShopClosedBanner'
 import Toast from '../components/common/Toast'
 import { useAuth } from '../hooks/useAuth'
 import { useCart } from '../hooks/useCart'
@@ -14,16 +15,22 @@ import { useFetch } from '../hooks/useFetch'
 import { useToast } from '../hooks/useToast'
 import { pastryService } from '../services/pastryService'
 import { orderService } from '../services/orderService'
+import { shopService } from '../services/shopService'
+import { shopStatus } from '../lib/shopHours'
 
 export default function Storefront() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { items, total, addItem, clear, setCartOpen } = useCart()
   const { toast, showToast } = useToast()
-  const { data, loading, error } = useFetch(pastryService.list)
+  const pastriesQuery = useFetch(pastryService.list)
+  const settingsQuery = useFetch(shopService.getSettings)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
 
-  const pastries = data ?? []
+  const pastries = pastriesQuery.data ?? []
+  const settings = settingsQuery.data
+  const status = settings ? shopStatus(settings) : { open: true, reason: '' }
+  const closedReason = status.open ? '' : status.reason
   const featured = pastries.filter((p) => p.bestSeller && p.inStock).slice(0, 5)
 
   const addToCart = (pastry) => {
@@ -32,15 +39,16 @@ export default function Storefront() {
     showToast(`${pastry.name} added to cart 🧁`)
   }
 
-  const addBox = (box) => {
-    addItem(box)
+  const addBox = (lines) => {
+    lines.forEach(({ pastry, qty }) => addItem(pastry, qty))
     showToast('Box added to cart 📦')
   }
 
   const customize = (pastry) => navigate('/custom-order', { state: { pastry } })
 
+  // Price and stock are checked on the server; the total here is only a preview.
   const placeOrder = async (form) => {
-    await orderService.create({
+    const result = await orderService.create({
       type: 'cart',
       email: user?.email ?? '',
       customerName: form.name.trim(),
@@ -48,15 +56,15 @@ export default function Storefront() {
       message: form.note.trim(),
       pickupDate: form.date,
       pickupTime: form.time,
-      items: items.map(({ id, name, price, qty }) => ({ id, name, price, qty })),
-      total,
-      status: 'Pending',
+      items: items.map(({ id, qty }) => ({ id, qty })),
     })
     clear()
+    return result
   }
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-6">
+      <ShopClosedBanner reason={closedReason} />
       <Hero />
       <Favourites pastries={featured} onAdd={addToCart} />
       <HowItWorks />
@@ -70,17 +78,26 @@ export default function Storefront() {
         <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
           <Menu
             pastries={pastries}
-            loading={loading}
-            error={error}
+            loading={pastriesQuery.loading}
+            error={pastriesQuery.error}
             onAddToCart={addToCart}
             onCustomize={customize}
           />
-          <CartSidebar onCheckout={() => { setCartOpen(false); setCheckoutOpen(true) }} />
+          <CartSidebar
+            closedReason={closedReason}
+            onCheckout={() => { setCartOpen(false); setCheckoutOpen(true) }}
+          />
         </div>
       </section>
 
       {checkoutOpen && (
-        <CheckoutModal items={items} total={total} onClose={() => setCheckoutOpen(false)} onSubmit={placeOrder} />
+        <CheckoutModal
+          items={items}
+          total={total}
+          closedDays={settings?.closedDays ?? []}
+          onClose={() => setCheckoutOpen(false)}
+          onSubmit={placeOrder}
+        />
       )}
       <Toast toast={toast} />
     </main>

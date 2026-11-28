@@ -6,13 +6,14 @@ export default function PastryTable({ pastries, onEdit, onToggleStock, onDelete 
     <section className="overflow-hidden rounded-3xl bg-white p-6 shadow-soft">
       <h2 className="mb-4 font-display text-xl font-bold text-crimson">Inventory</h2>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] text-left text-sm">
+        <table className="w-full min-w-[620px] text-left text-sm">
           <thead>
             <tr className="text-xs uppercase text-espresso/50">
               <th className="pb-2">Item</th>
               <th className="pb-2">Category</th>
               <th className="pb-2">Price</th>
-              <th className="pb-2">Stock</th>
+              <th className="pb-2">Left</th>
+              <th className="pb-2">Status</th>
               <th className="pb-2 text-right">Actions</th>
             </tr>
           </thead>
@@ -27,6 +28,7 @@ export default function PastryTable({ pastries, onEdit, onToggleStock, onDelete 
                 </td>
                 <td>{p.category}</td>
                 <td className="font-bold text-crimson">{formatPrice(p.price)}</td>
+                <td className={p.stockQty <= 5 ? 'font-bold text-crimson' : ''}>{p.stockQty}</td>
                 <td>
                   <button
                     onClick={() => onToggleStock(p)}

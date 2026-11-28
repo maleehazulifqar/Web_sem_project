@@ -1,6 +1,10 @@
+import HeroDecor from './HeroDecor'
+
 export default function Hero() {
   return (
     <section className="relative mb-10 overflow-hidden rounded-[2.5rem] bg-espresso p-8 text-cream md:p-16">
+      <HeroDecor />
+      <div className="relative z-10">
       <span className="rounded-full bg-strawberry px-3 py-1 text-xs font-extrabold tracking-wider text-crimson">
         CAKES · COOKIES · DONUTS · BROWNIES
       </span>
@@ -14,8 +18,7 @@ export default function Hero() {
         <a href="#box" className="rounded-full bg-crimson px-6 py-3 font-bold text-white shadow-soft transition hover:scale-105">Build a box</a>
         <a href="#menu" className="rounded-full bg-strawberry px-6 py-3 font-bold text-crimson transition hover:scale-105">See the menu</a>
       </div>
-      <div className="float pointer-events-none absolute -bottom-6 -right-2 text-[8rem] leading-none opacity-90 md:right-10 md:text-[14rem]">🍪</div>
-      <div className="float pointer-events-none absolute right-24 top-6 hidden text-6xl md:block" style={{ animationDelay: '1s' }}>🍩</div>
+      </div>
     </section>
   )
 }

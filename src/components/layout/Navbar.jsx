@@ -2,6 +2,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { Cloud, LogIn, LogOut, ShieldCheck, ShoppingBag } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { useCart } from '../../hooks/useCart'
+import InstallButton from '../common/InstallButton'
 
 const linkClass = ({ isActive }) =>
   `rounded-full px-4 py-2 text-sm font-bold transition-all duration-200 ${
@@ -12,7 +13,7 @@ const ghostButton = 'flex items-center gap-1 rounded-full px-3 py-2 text-sm font
 
 export default function Navbar() {
   const { user, isAdmin, signOut } = useAuth()
-  const { count, setCartOpen } = useCart()
+  const { count, setCartOpen, clear } = useCart()
   const navigate = useNavigate()
 
   const openCart = () => {
@@ -23,9 +24,12 @@ export default function Navbar() {
     }
   }
 
+  // Logout clears the session and the cart, then reloads the app so every page's
+  // in-memory data (orders, forms, admin lists) is discarded too.
   const handleSignOut = async () => {
+    clear()
     await signOut()
-    navigate('/')
+    window.location.replace('/')
   }
 
   return (
@@ -37,8 +41,9 @@ export default function Navbar() {
         </Link>
 
         <nav className="flex items-center gap-1">
-          <NavLink to="/" end className={linkClass}>Shop</NavLink>
-          <NavLink to="/custom-order" className={linkClass}>Custom Cake</NavLink>
+          {user && <NavLink to="/" end className={linkClass}>Shop</NavLink>}
+          {user && <NavLink to="/custom-order" className={linkClass}>Custom Cake</NavLink>}
+          <NavLink to="/track" className={linkClass}>Track</NavLink>
           {user && !isAdmin && <NavLink to="/my-orders" className={linkClass}>My Orders</NavLink>}
           {isAdmin && (
             <NavLink to="/admin" className={linkClass}>
@@ -48,6 +53,7 @@ export default function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <InstallButton />
           {user ? (
             <>
               <span className="hidden rounded-full bg-strawberry/40 px-3 py-1 text-xs font-bold sm:inline">
@@ -58,11 +64,16 @@ export default function Navbar() {
               </button>
             </>
           ) : (
-            <Link to="/login" className={ghostButton}>
-              <LogIn className="h-4 w-4" /> Login
-            </Link>
+            <>
+              <Link to="/login" className={ghostButton}>
+                <LogIn className="h-4 w-4" /> Login
+              </Link>
+              <Link to="/login?mode=signup" className="rounded-full bg-crimson px-4 py-2 text-sm font-bold text-white transition hover:scale-105">
+                Sign up
+              </Link>
+            </>
           )}
-          <button
+          {user && <button
             onClick={openCart}
             aria-label={`Open cart (${count} items)`}
             className="relative rounded-full bg-crimson p-2.5 text-white shadow-soft transition hover:scale-105"
@@ -73,7 +84,7 @@ export default function Navbar() {
                 {count}
               </span>
             )}
-          </button>
+          </button>}
         </div>
       </div>
     </header>

@@ -38,3 +38,38 @@ html { scroll-behavior: smooth; }
   .float, .pop-in { animation: none; }
   .reveal { transition: none; opacity: 1; transform: none; }
 }
+
+/* ---------- Decorative animations ---------- */
+@keyframes donut-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+}
+.donut-bob { animation: donut-bob 6s ease-in-out infinite; }
+.cookie-bob { animation: donut-bob 7.5s ease-in-out -2s infinite; }
+
+@keyframes donut-spin { to { transform: rotate(360deg); } }
+.donut-spin { animation: donut-spin 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 1; }
+
+@keyframes bake-rise {
+  0% { transform: scaleY(0.55); }
+  60% { transform: scaleY(1.08); }
+  100% { transform: scaleY(1); }
+}
+.bake-rise { transform-box: fill-box; transform-origin: 50% 100%; animation: bake-rise 2.4s ease-in-out infinite alternate; }
+
+@keyframes steam {
+  0% { opacity: 0; transform: translateY(6px); }
+  30% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-16px); }
+}
+.steam { animation: steam 2.2s ease-in infinite; }
+
+@keyframes oven-glow {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.6; }
+}
+.oven-glow { animation: oven-glow 1.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .donut-bob, .cookie-bob, .donut-spin, .bake-rise, .steam, .oven-glow { animation: none !important; }
+}

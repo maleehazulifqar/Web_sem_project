@@ -4,7 +4,12 @@ import { CakeSlice, CheckCircle2 } from 'lucide-react'
 import { CAKE_FLAVORS, CAKE_SIZES, MAX_FROSTING_LENGTH } from '../config/constants'
 import { todayISO } from '../lib/format'
 import { validateCustomOrder } from '../lib/validators'
+import { shopStatus } from '../lib/shopHours'
 import { orderService } from '../services/orderService'
+import { shopService } from '../services/shopService'
+import { useFetch } from '../hooks/useFetch'
+import ShopClosedBanner from '../components/shop/ShopClosedBanner'
+import BakingAnimation from '../components/common/BakingAnimation'
 import { useAuth } from '../hooks/useAuth'
 import Field, { fieldClass } from '../components/common/Field'
 
@@ -13,6 +18,9 @@ const emptyForm = (flavor = '') => ({ customerName: '', phone: '', flavor, size:
 export default function CustomOrder() {
   const { state } = useLocation()
   const { user } = useAuth()
+  const settingsQuery = useFetch(shopService.getSettings)
+  const settings = settingsQuery.data
+  const closedReason = settings && !shopStatus(settings).open ? shopStatus(settings).reason : ''
   const preFlavor = CAKE_FLAVORS.find((f) => state?.pastry?.name?.includes(f)) ?? ''
 
   const [form, setForm] = useState(() => ({ ...emptyForm(preFlavor), customerName: user?.name ?? '' }))
@@ -29,9 +37,9 @@ export default function CustomOrder() {
 
   const submit = async (e) => {
     e.preventDefault()
-    const found = validateCustomOrder(form)
+    const found = validateCustomOrder(form, settings?.closedDays ?? [])
     setErrors(found)
-    if (Object.keys(found).length) return
+    if (Object.keys(found).length || closedReason) return
     setSubmitting(true)
     setSubmitError('')
     try {
@@ -81,6 +89,8 @@ export default function CustomOrder() {
         <p className="text-espresso/70">Tell us your dream cake and we&apos;ll bake it.</p>
       </div>
 
+      <ShopClosedBanner reason={closedReason} />
+
       <form onSubmit={submit} noValidate className="space-y-5 rounded-3xl bg-white p-6 shadow-soft md:p-8">
         <Field id="c-name" label="Your name" error={errors.customerName}>
           <input id="c-name" name="customerName" value={form.customerName} onChange={update} placeholder="Ayesha Khan" className={fieldClass(errors.customerName)} />
@@ -119,7 +129,9 @@ export default function CustomOrder() {
 
         {submitError && <p className="rounded-2xl bg-crimson/10 p-3 text-sm font-bold text-crimson">{submitError}</p>}
 
-        <button type="submit" disabled={submitting} className="w-full rounded-full bg-crimson py-3.5 font-bold text-white shadow-soft transition hover:scale-[1.02] disabled:opacity-60">
+        {submitting && <BakingAnimation label="Sending your cake order to the baker…" />}
+
+        <button type="submit" disabled={submitting || !!closedReason} className="w-full rounded-full bg-crimson py-3.5 font-bold text-white shadow-soft transition hover:scale-[1.02] disabled:opacity-60">
           {submitting ? 'Sending…' : 'Place Custom Order'}
         </button>
       </form>
