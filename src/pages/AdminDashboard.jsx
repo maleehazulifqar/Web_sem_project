@@ -10,6 +10,7 @@ import ReportsPanel from '../components/admin/ReportsPanel'
 import SettingsPanel from '../components/admin/SettingsPanel'
 import AuditLog from '../components/admin/AuditLog'
 import RidersPanel from '../components/admin/RidersPanel'
+import PaymentsPanel from '../components/admin/PaymentsPanel'
 import LiveBar from '../components/admin/LiveBar'
 import { useFetch } from '../hooks/useFetch'
 import { useToast } from '../hooks/useToast'
@@ -23,6 +24,7 @@ import { shopService } from '../services/shopService'
 import { riderService } from '../services/riderService'
 
 const TABS = [
+  { key: 'payments', label: 'Payments' },
   { key: 'kitchen', label: 'Kitchen' },
   { key: 'menu', label: 'Menu' },
   { key: 'riders', label: 'Riders' },
@@ -213,6 +215,7 @@ export default function AdminDashboard() {
 
         {tab === 'riders' && <RidersPanel riders={ridersQuery.data ?? []} onChanged={ridersQuery.reload} />}
 
+        {tab === 'payments' && <PaymentsPanel orders={orders} onPaid={(id) => ordersQuery.setData((list) => (list ?? []).map((o) => (o.id === id ? { ...o, paymentStatus: 'paid' } : o)))} />}
         {tab === 'reports' && <ReportsPanel />}
 
         {tab === 'settings' && (

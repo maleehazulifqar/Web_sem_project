@@ -9,6 +9,7 @@ import Field, { fieldClass } from '../common/Field'
 import BakingAnimation from '../common/BakingAnimation'
 import FulfilmentPicker from './FulfilmentPicker'
 import PaymentPicker from './PaymentPicker'
+import EasypaisaProof from './EasypaisaProof'
 
 const TITLES = ['Who is it for?', 'Pickup or delivery?', 'How will you pay?', 'Check your order']
 
@@ -17,7 +18,7 @@ export default function CheckoutModal({ items, total, closedDays, deliveryEnable
   const [step, setStep] = useState(1)
   const [form, setForm] = useState({
     name: user?.name ?? '', phone: '', note: '', date: '', time: '',
-    fulfilment: 'pickup', address: '', area: '', payment: 'cod',
+    fulfilment: 'pickup', address: '', area: '', payment: 'cod', proof: null,
   })
   const [errors, setErrors] = useState({})
   const [sending, setSending] = useState(false)
@@ -56,6 +57,9 @@ export default function CheckoutModal({ items, total, closedDays, deliveryEnable
   }
 
   const send = async () => {
+    const found = validateCheckoutStep(3, form, closedDays)
+    setErrors(found)
+    if (Object.keys(found).length) return
     setSending(true)
     setSubmitError('')
     try {
@@ -95,9 +99,11 @@ export default function CheckoutModal({ items, total, closedDays, deliveryEnable
               </div>
             )}
             <p className="mt-4 rounded-2xl bg-strawberry/30 p-3 text-sm">
-              {form.payment === 'cod'
-                ? `Please keep ${formatPrice(result?.total ?? grandTotal)} ready in cash.`
-                : `${paymentLabel(form.payment)} payment is not online yet. Our team will contact you on ${form.phone} to confirm the payment.`}
+              {result?.mediaError
+                ? `Your order is saved, but the screenshot did not upload (${result.mediaError}). Open My Orders to upload it again.`
+                : form.payment === 'cod'
+                  ? `Please keep ${formatPrice(result?.total ?? grandTotal)} ready in cash.`
+                  : 'Thank you. We will verify your Easypaisa screenshot and confirm your order.'}
             </p>
             <button onClick={onClose} className="mt-6 rounded-full bg-crimson px-6 py-3 font-bold text-white">Done</button>
           </div>
@@ -161,6 +167,7 @@ export default function CheckoutModal({ items, total, closedDays, deliveryEnable
             )}
 
             {step === 3 && <PaymentPicker value={form.payment} onChange={(v) => update('payment', v)} fulfilment={form.fulfilment} error={errors.payment} />}
+            {step === 3 && form.payment === 'easypaisa' && <EasypaisaProof file={form.proof} onChange={(f) => update('proof', f)} error={errors.proof} amount={grandTotal} />}
 
             {step === 4 && (
               <div className="space-y-3 text-sm">
@@ -185,8 +192,8 @@ export default function CheckoutModal({ items, total, closedDays, deliveryEnable
                 <p>👤 {form.name} · 📞 {form.phone}</p>
                 <p>{delivery ? '🛵' : '🏪'} {delivery ? 'Delivery' : 'Pickup'} · {form.date} · {form.time}</p>
                 {delivery && <p>📍 {form.address.trim()}, {form.area.trim()}</p>}
-                <p>💳 {paymentLabel(form.payment, form.fulfilment)}{form.payment !== 'cod' && ' (not charged online yet)'}</p>
-                <p className="rounded-2xl bg-strawberry/30 p-3 text-xs">The final price is calculated by our server. {form.payment === 'cod' ? 'You pay in cash.' : 'Our team will confirm the payment with you.'}</p>
+                <p>💳 {paymentLabel(form.payment, form.fulfilment)}</p>
+                <p className="rounded-2xl bg-strawberry/30 p-3 text-xs">The final price is calculated by our server. {form.payment === 'cod' ? 'You pay in cash.' : 'We verify your Easypaisa screenshot before confirming.'}</p>
                 {submitError && <p className="rounded-2xl bg-crimson/10 p-3 font-bold text-crimson">{submitError}</p>}
               </div>
             )}

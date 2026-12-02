@@ -1,31 +1,24 @@
 import { http } from '../lib/http'
 
 export const trackingService = {
-  /** Guests and customers: look up an order by its tracking code AND the phone used to order. */
-  async track(code, phone) {
-    const d = await http('/rest/v1/rpc/track_order', {
-      method: 'POST',
-      body: { p_code: code.trim(), p_phone: phone.trim() },
-    })
+  /** Anyone with the tracking code can see the status. No name, phone or address is returned. */
+  async track(code) {
+    const d = await http('/rest/v1/rpc/track_order', { method: 'POST', body: { p_code: code.trim() } })
     return {
       trackingCode: d.tracking_code,
       status: d.status,
       type: d.type,
-      customerName: d.customer_name,
+      fulfilment: d.fulfilment ?? 'pickup',
       pickupDate: d.pickup_date,
       pickupTime: d.pickup_time,
       total: d.total,
+      deliveryFee: d.delivery_fee ?? 0,
       items: d.items ?? [],
       flavor: d.flavor,
       size: d.size,
+      paymentMethod: d.payment_method,
+      paymentStatus: d.payment_status,
       createdAt: d.created_at,
-      fulfilment: d.fulfilment ?? 'pickup',
-      deliveryAddress: d.delivery_address ?? '',
-      deliveryArea: d.delivery_area ?? '',
-      deliveryFee: d.delivery_fee ?? 0,
-      paymentMethod: d.payment_method ?? 'cod',
-      paymentStatus: d.payment_status ?? 'unpaid',
-      riderName: d.rider_name ?? '',
     }
   },
 }

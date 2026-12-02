@@ -14,6 +14,9 @@ import { useAuth } from '../hooks/useAuth'
 import Field, { fieldClass } from '../components/common/Field'
 import FulfilmentPicker from '../components/shop/FulfilmentPicker'
 import PaymentPicker from '../components/shop/PaymentPicker'
+import FilePicker from '../components/common/FilePicker'
+import EasypaisaProof from '../components/shop/EasypaisaProof'
+import { mediaService } from '../services/mediaService'
 
 const emptyForm = (flavor = '') => ({ customerName: '', phone: '', flavor, size: '', message: '', pickupDate: '', fulfilment: 'pickup', address: '', area: '', payment: 'cod' })
 
@@ -29,6 +32,9 @@ export default function CustomOrder() {
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  const [refs, setRefs] = useState([])
+  const [proof, setProof] = useState(null)
+  const [mediaWarning, setMediaWarning] = useState('')
   const [success, setSuccess] = useState(false)
 
   const update = (e) => {
@@ -44,13 +50,13 @@ export default function CustomOrder() {
 
   const submit = async (e) => {
     e.preventDefault()
-    const found = validateCustomOrder(form, settings?.closedDays ?? [])
+    const found = validateCustomOrder({ ...form, references: refs, proof }, settings?.closedDays ?? [])
     setErrors(found)
     if (Object.keys(found).length || closedReason) return
     setSubmitting(true)
     setSubmitError('')
     try {
-      await orderService.create({
+      const created = await orderService.create({
         type: 'custom',
         email: user?.email ?? '',
         customerName: form.customerName.trim(),
@@ -67,6 +73,17 @@ export default function CustomOrder() {
         total: 0,
         status: 'Pending',
       })
+      // The order is saved. Pictures are attached afterwards; a failure is shown, not retried, so no duplicate order is made.
+      try {
+        const referencePaths = []
+        for (const f of refs) referencePaths.push(await mediaService.uploadPrivate('cake-references', f))
+        const paymentProof = proof ? await mediaService.uploadPrivate('payment-proofs', proof) : null
+        if (referencePaths.length || paymentProof) {
+          await orderService.attachMedia(created.id, { paymentProof, references: referencePaths.length ? referencePaths : null })
+        }
+      } catch (err) {
+        setMediaWarning(err.message)
+      }
       setSuccess(true)
       setForm(emptyForm())
     } catch (err) {
@@ -82,6 +99,7 @@ export default function CustomOrder() {
         <div className="pop-in rounded-3xl bg-white p-10 text-center shadow-soft">
           <CheckCircle2 className="mx-auto h-16 w-16 text-lime" />
           <h2 className="mt-4 font-display text-3xl font-bold text-crimson">Order received!</h2>
+          {mediaWarning && <p className="mt-2 rounded-2xl bg-strawberry/30 p-3 text-sm font-bold text-crimson">Your order is saved, but the pictures did not upload ({mediaWarning}). Please send them to us with your order number.</p>}
           <p className="mt-2 text-espresso/70">Our baker will start working on your dream cake. We&apos;ll call you to confirm.</p>
           <div className="mt-6 flex justify-center gap-3">
             <button onClick={() => setSuccess(false)} className="rounded-full bg-crimson px-5 py-2.5 font-bold text-white">Order another</button>
@@ -143,6 +161,8 @@ export default function CustomOrder() {
         <PaymentPicker value={form.payment} onChange={(v) => setField('payment', v)} fulfilment={form.fulfilment} />
         <p className="rounded-2xl bg-cream p-3 text-xs text-espresso/70">The baker confirms the cake price when we call you. {form.fulfilment === 'delivery' ? `A delivery fee of Rs. ${settings?.deliveryFee ?? 0} is added.` : ''}</p>
 
+        <FilePicker label="Reference pictures (optional, up to 3)" hint="Share a photo of a design you like. The baker will follow it." files={refs} onChange={setRefs} max={3} multiple error={errors.references} />
+        {form.payment === 'easypaisa' && <EasypaisaProof file={proof} onChange={setProof} error={errors.proof} amount={null} />}
         {submitError && <p className="rounded-2xl bg-crimson/10 p-3 text-sm font-bold text-crimson">{submitError}</p>}
 
         {submitting && <BakingAnimation label="Sending your cake order to the baker…" />}

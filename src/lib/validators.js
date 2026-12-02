@@ -1,9 +1,10 @@
-import { CAKE_FLAVORS, CAKE_SIZES, CATEGORIES, MAX_FROSTING_LENGTH } from '../config/constants'
+import { CAKE_FLAVORS, CAKE_SIZES, CATEGORIES, MAX_FROSTING_LENGTH, PAYMENT_METHODS } from '../config/constants'
 import { isClosedDate } from './shopHours'
 import { todayISO } from './format'
 
+const PAYMENT_KEYS = PAYMENT_METHODS.map((m) => m.key)
+
 export const isPhone = (value) => /^\d{11}$/.test(value)
-export const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 export const isHttpsUrl = (value) => {
   try {
     return new URL(value).protocol === 'https:'
@@ -11,6 +12,73 @@ export const isHttpsUrl = (value) => {
     return false
   }
 }
+
+/* ---------- Email ---------- */
+// Local part: letters, digits, . _ % + - (no leading or trailing dot). Domain: labels of letters and digits, TLD of 2 to 24 letters.
+const EMAIL_RE = /^[a-z0-9](?:[a-z0-9._%+-]{0,62}[a-z0-9])?@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/i
+const COMMON_DOMAINS = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'live.com', 'ymail.com', 'protonmail.com']
+
+function levenshtein(a, b) {
+  const row = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]
+    row[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = row[j]
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1))
+      prev = tmp
+    }
+  }
+  return row[b.length]
+}
+
+/** "ali@gmial.com" -> "ali@gmail.com" when the domain is one or two letters away from a common one. */
+export function emailSuggestion(value) {
+  const s = value.trim().toLowerCase()
+  const at = s.lastIndexOf('@')
+  if (at < 1) return null
+  const local = s.slice(0, at)
+  const domain = s.slice(at + 1)
+  if (!domain || COMMON_DOMAINS.includes(domain)) return null
+  let best = null
+  let bestDist = 3
+  for (const d of COMMON_DOMAINS) {
+    const dist = levenshtein(domain, d)
+    if (dist < bestDist) {
+      bestDist = dist
+      best = d
+    }
+  }
+  return best ? `${local}@${best}` : null
+}
+
+export const isEmail = (value) => {
+  const s = value.trim().toLowerCase()
+  return s.length <= 254 && !s.includes('..') && EMAIL_RE.test(s)
+}
+
+/** Empty string when the email is fine, otherwise a message the user can act on. */
+export function emailError(value) {
+  // A typo of a common provider (gmial.com) is blocked even though its format is valid.
+  const suggestion = emailSuggestion(value)
+  if (suggestion) return `Did you mean ${suggestion}?`
+  if (isEmail(value)) return ''
+  return 'Enter a valid email address, for example name@gmail.com.'
+}
+
+/* ---------- Password ---------- */
+export const passwordHint = 'At least 8 characters, with a letter and a number. Example: Sugar2026'
+
+/** The rules a password must meet. Returns the missing parts (empty array = strong enough). */
+export function passwordProblems(p) {
+  const issues = []
+  if (p.length < 8) issues.push('at least 8 characters')
+  if (!/[A-Za-z]/.test(p)) issues.push('a letter')
+  if (!/\d/.test(p)) issues.push('a number')
+  return issues
+}
+
+/* ---------- Forms ---------- */
 
 /** Each validator returns { fieldName: message }. An empty object means valid. */
 export function validatePastry(f) {
@@ -42,7 +110,10 @@ export function validateCheckoutStep(step, f, closedDays = []) {
       if (f.area.trim().length < 3) e.area = 'Enter your area or locality.'
     }
   }
-  if (step === 3 && !['cod', 'easypaisa', 'jazzcash'].includes(f.payment)) e.payment = 'Choose a payment method.'
+  if (step === 3) {
+    if (!PAYMENT_KEYS.includes(f.payment)) e.payment = 'Choose a payment method.'
+    if (f.payment === 'easypaisa' && !f.proof) e.proof = 'Upload your Easypaisa payment screenshot to continue.'
+  }
   return e
 }
 
@@ -60,13 +131,22 @@ export function validateCustomOrder(f, closedDays = []) {
   if (!f.pickupDate) e.pickupDate = 'Pick a pickup date.'
   else if (f.pickupDate <= todayISO()) e.pickupDate = 'Pickup date must be in the future.'
   else if (isClosedDate(f.pickupDate, closedDays)) e.pickupDate = 'We are closed on that day. Please choose another date.'
+  if (!PAYMENT_KEYS.includes(f.payment)) e.payment = 'Choose a payment method.'
+  if (f.payment === 'easypaisa' && !f.proof) e.proof = 'Upload your Easypaisa payment screenshot to continue.'
+  if ((f.references ?? []).length > 3) e.references = 'Upload at most 3 reference pictures.'
   return e
 }
 
 export function validateAuth(mode, f) {
   const e = {}
   if (mode === 'signup' && f.name.trim().length < 3) e.name = 'Name must be at least 3 characters.'
-  if (!isEmail(f.email.trim())) e.email = 'Enter a valid email address.'
-  if (f.password.length < 8) e.password = 'Password must be at least 8 characters.'
+  const emailErr = emailError(f.email.trim())
+  if (emailErr) e.email = emailErr
+  if (mode === 'signup') {
+    const problems = passwordProblems(f.password)
+    if (problems.length) e.password = `Password needs ${problems.join(', ')}. ${passwordHint}`
+  } else if (!f.password) {
+    e.password = 'Enter your password.'
+  }
   return e
 }

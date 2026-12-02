@@ -44,6 +44,26 @@ export const orderService = {
     return { id: res.id, trackingCode: res.tracking_code, total: res.total, deliveryFee: res.delivery_fee }
   },
 
+  /** Owner attaches a payment screenshot and/or cake pictures. Only allowed while the order is pending. */
+  async attachMedia(orderId, { paymentProof = null, references = null } = {}) {
+    await http('/rest/v1/rpc/attach_order_media', {
+      method: 'POST',
+      token: await getAccessToken(),
+      body: { p_order_id: orderId, p_payment_proof: paymentProof, p_references: references },
+    })
+  },
+
+  /** Admin: mark an Easypaisa payment as received, after checking the screenshot. */
+  async setPaymentStatus(orderId, status) {
+    const rows = await http(`/rest/v1/orders?id=eq.${orderId}`, {
+      method: 'PATCH',
+      token: await getAccessToken(),
+      body: { payment_status: status },
+      prefer: 'return=representation',
+    })
+    if (!rows?.length) throw new Error('Only the baker can change payment status.')
+  },
+
   /** Admin: give a delivery order to a rider (or pass null to take it back). Riders are notified live. */
   async assignRider(orderId, riderId) {
     await http('/rest/v1/rpc/assign_rider', {

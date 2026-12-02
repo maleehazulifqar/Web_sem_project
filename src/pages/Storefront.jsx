@@ -16,6 +16,7 @@ import { useToast } from '../hooks/useToast'
 import { pastryService } from '../services/pastryService'
 import { orderService } from '../services/orderService'
 import { shopService } from '../services/shopService'
+import { mediaService } from '../services/mediaService'
 import { shopStatus } from '../lib/shopHours'
 
 export default function Storefront() {
@@ -62,8 +63,18 @@ export default function Storefront() {
       area: form.area.trim(),
       paymentMethod: form.payment,
     })
+    // The order is saved first. If the screenshot upload fails, the order stays and the customer is told.
+    let mediaError = ''
+    if (form.proof) {
+      try {
+        const path = await mediaService.uploadPrivate('payment-proofs', form.proof)
+        await orderService.attachMedia(result.id, { paymentProof: path })
+      } catch (err) {
+        mediaError = err.message
+      }
+    }
     clear()
-    return result
+    return { ...result, mediaError }
   }
 
   return (

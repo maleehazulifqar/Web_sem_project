@@ -95,8 +95,6 @@ export default function Welcome() {
           </p>
         </div>
       </section>
-
-      <footer className="mt-10 text-center text-sm text-espresso/50">Made with 🍓 by the Sugar Cloud team</footer>
       </div>
     </main>
   )

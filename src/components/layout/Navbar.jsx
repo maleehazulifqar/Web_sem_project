@@ -50,6 +50,7 @@ export default function Navbar() {
           )}
           <NavLink to="/track" className={linkClass}>Track</NavLink>
           {user && !isAdmin && !isRider && <NavLink to="/my-orders" className={linkClass}>My Orders</NavLink>}
+          {user && <NavLink to="/account" className={linkClass}>Account</NavLink>}
           {isAdmin && (
             <NavLink to="/admin" className={linkClass}>
               <span className="flex items-center gap-1"><ShieldCheck className="h-4 w-4" /> Admin</span>
