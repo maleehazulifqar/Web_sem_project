@@ -16,6 +16,7 @@ import FulfilmentPicker from '../components/shop/FulfilmentPicker'
 import PaymentPicker from '../components/shop/PaymentPicker'
 import FilePicker from '../components/common/FilePicker'
 import EasypaisaProof from '../components/shop/EasypaisaProof'
+import { SCREENSHOT_METHODS } from '../config/payment'
 import { mediaService } from '../services/mediaService'
 
 const emptyForm = (flavor = '') => ({ customerName: '', phone: '', flavor, size: '', message: '', pickupDate: '', fulfilment: 'pickup', address: '', area: '', payment: 'cod' })
@@ -162,7 +163,7 @@ export default function CustomOrder() {
         <p className="rounded-2xl bg-cream p-3 text-xs text-espresso/70">The baker confirms the cake price when we call you. {form.fulfilment === 'delivery' ? `A delivery fee of Rs. ${settings?.deliveryFee ?? 0} is added.` : ''}</p>
 
         <FilePicker label="Reference pictures (optional, up to 3)" hint="Share a photo of a design you like. The baker will follow it." files={refs} onChange={setRefs} max={3} multiple error={errors.references} />
-        {form.payment === 'easypaisa' && <EasypaisaProof file={proof} onChange={setProof} error={errors.proof} amount={null} />}
+        {SCREENSHOT_METHODS.includes(form.payment) && <EasypaisaProof method={form.payment} file={proof} onChange={setProof} error={errors.proof} amount={null} />}
         {submitError && <p className="rounded-2xl bg-crimson/10 p-3 text-sm font-bold text-crimson">{submitError}</p>}
 
         {submitting && <BakingAnimation label="Sending your cake order to the baker…" />}

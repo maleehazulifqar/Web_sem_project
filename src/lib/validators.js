@@ -1,6 +1,7 @@
 import { CAKE_FLAVORS, CAKE_SIZES, CATEGORIES, MAX_FROSTING_LENGTH, PAYMENT_METHODS } from '../config/constants'
 import { isClosedDate } from './shopHours'
 import { todayISO } from './format'
+import { SCREENSHOT_METHODS } from '../config/payment'
 
 const PAYMENT_KEYS = PAYMENT_METHODS.map((m) => m.key)
 
@@ -108,11 +109,12 @@ export function validateCheckoutStep(step, f, closedDays = []) {
     if (f.fulfilment === 'delivery') {
       if (f.address.trim().length < 10) e.address = 'Enter the full address: house, street and a landmark (min 10 characters).'
       if (f.area.trim().length < 3) e.area = 'Enter your area or locality.'
+      if (!f.location) e.location = 'Pin your delivery location on the map.'
     }
   }
   if (step === 3) {
     if (!PAYMENT_KEYS.includes(f.payment)) e.payment = 'Choose a payment method.'
-    if (f.payment === 'easypaisa' && !f.proof) e.proof = 'Upload your Easypaisa payment screenshot to continue.'
+    if (SCREENSHOT_METHODS.includes(f.payment) && !f.proof) e.proof = 'Upload your payment screenshot to continue.'
   }
   return e
 }
@@ -132,7 +134,7 @@ export function validateCustomOrder(f, closedDays = []) {
   else if (f.pickupDate <= todayISO()) e.pickupDate = 'Pickup date must be in the future.'
   else if (isClosedDate(f.pickupDate, closedDays)) e.pickupDate = 'We are closed on that day. Please choose another date.'
   if (!PAYMENT_KEYS.includes(f.payment)) e.payment = 'Choose a payment method.'
-  if (f.payment === 'easypaisa' && !f.proof) e.proof = 'Upload your Easypaisa payment screenshot to continue.'
+  if (f.payment === 'easypaisa' && !f.proof) e.proof = 'Upload your payment screenshot to continue.'
   if ((f.references ?? []).length > 3) e.references = 'Upload at most 3 reference pictures.'
   return e
 }

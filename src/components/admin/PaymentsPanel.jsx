@@ -3,6 +3,7 @@ import { Eye, BadgeCheck } from 'lucide-react'
 import { formatPrice } from '../../lib/format'
 import { mediaService } from '../../services/mediaService'
 import { orderService } from '../../services/orderService'
+import { SCREENSHOT_METHODS } from '../../config/payment'
 
 const PAYMENT_LABEL = { unpaid: 'Cash to collect', awaiting_online: 'Waiting for screenshot check', paid: 'Paid' }
 
@@ -23,7 +24,7 @@ async function openPrivate(bucket, path, onError) {
 export default function PaymentsPanel({ orders, onPaid }) {
   const [busy, setBusy] = useState(0)
   const [error, setError] = useState('')
-  const list = orders.filter((o) => o.paymentMethod === 'easypaisa' || (o.referenceImages ?? []).length > 0)
+  const list = orders.filter((o) => SCREENSHOT_METHODS.includes(o.paymentMethod) || (o.referenceImages ?? []).length > 0)
 
   const markPaid = async (o) => {
     setBusy(o.id)
@@ -59,7 +60,7 @@ export default function PaymentsPanel({ orders, onPaid }) {
                   <Eye className="h-4 w-4" /> View screenshot
                 </button>
               )}
-              {o.paymentMethod === 'easypaisa' && o.paymentStatus !== 'paid' && (
+              {SCREENSHOT_METHODS.includes(o.paymentMethod) && o.paymentStatus !== 'paid' && (
                 <button onClick={() => markPaid(o)} disabled={busy === o.id || !o.paymentProof} className="flex items-center gap-1 rounded-full bg-lime px-4 py-2 text-sm font-bold text-limeink disabled:opacity-50">
                   <BadgeCheck className="h-4 w-4" /> {busy === o.id ? 'Saving…' : 'Mark as paid'}
                 </button>

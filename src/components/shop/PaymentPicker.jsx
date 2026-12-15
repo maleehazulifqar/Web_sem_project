@@ -1,9 +1,9 @@
-import { Banknote, Info, Smartphone } from 'lucide-react'
+import { Banknote, Info, Smartphone, Wallet } from 'lucide-react'
 import { PAYMENT_METHODS, paymentLabel } from '../../config/constants'
 
-const ICONS = { cod: Banknote, easypaisa: Smartphone, jazzcash: Smartphone }
+const ICONS = { cod: Banknote, easypaisa: Smartphone, nayapay: Wallet }
 
-/** Select the payment method. Cash works now; Easypaisa and JazzCash only record the choice (no money moves online yet). */
+/** Payment choice at checkout. Cash, Easypaisa and NayaPay (manual, with a screenshot). */
 export default function PaymentPicker({ value, onChange, fulfilment, error }) {
   const chosen = PAYMENT_METHODS.find((m) => m.key === value)
   return (
@@ -11,7 +11,7 @@ export default function PaymentPicker({ value, onChange, fulfilment, error }) {
       <legend className="mb-2 text-sm font-bold">Payment method</legend>
       <div className="space-y-2">
         {PAYMENT_METHODS.map((m) => {
-          const Icon = ICONS[m.key]
+          const Icon = ICONS[m.key] ?? Banknote
           const on = value === m.key
           return (
             <button

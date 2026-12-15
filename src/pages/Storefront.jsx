@@ -65,6 +65,13 @@ export default function Storefront() {
     })
     // The order is saved first. If the screenshot upload fails, the order stays and the customer is told.
     let mediaError = ''
+    if (form.location) {
+      try {
+        await orderService.setDeliveryLocation(result.id, form.location.lat, form.location.lng)
+      } catch (err) {
+        mediaError = `delivery pin not saved: ${err.message}`
+      }
+    }
     if (form.proof) {
       try {
         const path = await mediaService.uploadPrivate('payment-proofs', form.proof)

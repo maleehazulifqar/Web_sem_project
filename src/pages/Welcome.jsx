@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import ContactSection from '../components/welcome/ContactSection'
 import { Cloud, Clock, Gift, MapPin, Search, Sparkles } from 'lucide-react'
 import FlavourHero from '../components/welcome/FlavourHero'
 import CharacterTracker from '../components/welcome/CharacterTracker'
@@ -96,6 +97,7 @@ export default function Welcome() {
         </div>
       </section>
       </div>
+      <ContactSection />
     </main>
   )
 }

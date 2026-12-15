@@ -1,3 +1,4 @@
+import { NAYAPAY } from './payment'
 export const CATEGORIES = ['Cakes', 'Cupcakes', 'Cookies', 'Donuts', 'Brownies', 'Pastries']
 export const SHOP_FILTERS = ['All', ...CATEGORIES]
 export const CUSTOMIZABLE_CATEGORIES = ['Cakes', 'Cupcakes']
@@ -27,6 +28,7 @@ export const FULFILMENT = ['pickup', 'delivery']
 export const PAYMENT_METHODS = [
   { key: 'cod', label: 'Cash', live: true, hint: 'Pay in cash when you receive your order.' },
   { key: 'easypaisa', label: 'Easypaisa', live: true, hint: 'Pay to our Easypaisa account, then upload the transaction screenshot. We verify it and confirm your order.' },
+  { key: 'nayapay', label: 'NayaPay', live: !!NAYAPAY.number, hint: 'Pay to our NayaPay account, then upload the transaction screenshot. We verify it and confirm your order.' },
 ]
 export const paymentLabel = (key, fulfilment) =>
   key === 'cod' ? (fulfilment === 'delivery' ? 'Cash on delivery' : 'Cash at pickup') : PAYMENT_METHODS.find((m) => m.key === key)?.label ?? key

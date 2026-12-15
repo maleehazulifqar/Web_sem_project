@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { Bike, CreditCard, MapPin, Store } from 'lucide-react'
+import { Bike, Eye, Store } from 'lucide-react'
 import { KITCHEN_COLUMNS, PAYMENT_STATUS_LABEL, paymentLabel } from '../../config/constants'
 import { formatPrice } from '../../lib/format'
+import OrderDetailsModal from './OrderDetailsModal'
 
+/* The board shows only what the kitchen needs at a glance. Phone, address and notes open with "View details". */
 export default function KitchenBoard({ orders, riders = [], onAdvance, onCancel, onAssign, onMarkPaid, onSetPrice }) {
   return (
     <section className="mt-8">
@@ -36,9 +38,11 @@ export default function KitchenBoard({ orders, riders = [], onAdvance, onCancel,
 
 function OrderTicket({ order: o, column, riders, onAdvance, onCancel, onAssign, onMarkPaid, onSetPrice }) {
   const [price, setPrice] = useState('')
+  const [details, setDetails] = useState(false)
   const delivery = o.fulfilment === 'delivery'
   const open = o.status !== 'Delivered'
   const rider = riders.find((r) => r.id === o.riderId)
+  const itemCount = o.items.reduce((sum, i) => sum + i.qty, 0)
 
   // Delivery orders leave the kitchen through a rider; pickup orders are handed over at the counter.
   let action = column.action, next = column.next
@@ -51,35 +55,33 @@ function OrderTicket({ order: o, column, riders, onAdvance, onCancel, onAssign, 
         <p className="font-bold">{o.customerName}</p>
         <span className="text-xs text-espresso/50">#{o.id}</span>
       </div>
-      {o.phone && <a href={`tel:${o.phone}`} className="text-xs text-espresso/60 hover:underline">{o.phone}</a>}
 
       <p className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${delivery ? 'bg-crimson text-white' : 'bg-lime text-limeink'}`}>
         {delivery ? <Bike className="h-3 w-3" /> : <Store className="h-3 w-3" />} {delivery ? 'Delivery' : 'Pickup'}
       </p>
 
       {o.type === 'custom' ? (
-        <p className="mt-1">🎂 {o.flavor} · {o.size}{o.message && <i> “{o.message}”</i>}</p>
+        <p className="mt-1">🎂 Custom cake · {o.size}</p>
       ) : (
-        <ul className="mt-1">{o.items.map((i) => <li key={i.id ?? i.pastry_id}>{i.qty} × {i.name}</li>)}</ul>
+        <p className="mt-1 text-xs">{itemCount} item{itemCount === 1 ? '' : 's'}</p>
       )}
-      <p className="mt-1 font-bold">
-        {o.total > 0 ? formatPrice(o.total) : 'Price not set'}
-        {delivery && o.deliveryFee > 0 && o.total > 0 && <span className="font-normal text-espresso/60"> (incl. {formatPrice(o.deliveryFee)} delivery)</span>}
-      </p>
+      <p className="mt-1 font-bold">{o.total > 0 ? formatPrice(o.total) : 'Price not set'}</p>
 
       {o.pickupDate && (
         <p className="mt-1 text-xs font-bold text-crimson">{delivery ? 'Deliver' : 'Pickup'} {o.pickupDate}{o.pickupTime && `, ${o.pickupTime}`}</p>
       )}
-      {delivery && (
-        <p className="mt-1 flex gap-1 text-xs"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-crimson" /> {o.deliveryAddress}, {o.deliveryArea}</p>
-      )}
-      <p className="mt-1 flex gap-1 text-xs">
-        <CreditCard className="mt-0.5 h-3.5 w-3.5 shrink-0 text-crimson" />
-        <span>{paymentLabel(o.paymentMethod, o.fulfilment)} · <b className={o.paymentStatus === 'awaiting_online' ? 'text-crimson' : ''}>{PAYMENT_STATUS_LABEL[o.paymentStatus]}</b></span>
+      {delivery && o.deliveryArea && <p className="mt-1 text-xs">Area: {o.deliveryArea}</p>}
+
+      <p className="mt-1 text-xs">
+        {paymentLabel(o.paymentMethod, o.fulfilment)} · <b className={o.paymentStatus === 'awaiting_online' ? 'text-crimson' : ''}>{PAYMENT_STATUS_LABEL[o.paymentStatus]}</b>
       </p>
       {o.paymentStatus === 'awaiting_online' && (
         <button onClick={() => onMarkPaid(o)} className="mt-1 text-xs font-bold text-crimson hover:underline">Mark payment received</button>
       )}
+
+      <button onClick={() => setDetails(true)} className="mt-2 flex items-center gap-1 text-xs font-bold text-espresso hover:underline">
+        <Eye className="h-3.5 w-3.5" /> View details
+      </button>
 
       {o.type === 'custom' && o.total === 0 && open && (
         <form className="mt-2 flex gap-1" onSubmit={(e) => { e.preventDefault(); if (Number(price) > 0) { onSetPrice(o, Number(price)); setPrice('') } }}>
@@ -112,6 +114,8 @@ function OrderTicket({ order: o, column, riders, onAdvance, onCancel, onAssign, 
         )}
         <button onClick={() => onCancel(o)} className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-crimson hover:bg-strawberry/40">Cancel</button>
       </div>
+
+      {details && <OrderDetailsModal order={o} riders={riders} onClose={() => setDetails(false)} />}
     </div>
   )
 }

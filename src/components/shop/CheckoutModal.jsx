@@ -10,6 +10,8 @@ import BakingAnimation from '../common/BakingAnimation'
 import FulfilmentPicker from './FulfilmentPicker'
 import PaymentPicker from './PaymentPicker'
 import EasypaisaProof from './EasypaisaProof'
+import LocationPicker from './LocationPicker'
+import { SCREENSHOT_METHODS } from '../../config/payment'
 
 const TITLES = ['Who is it for?', 'Pickup or delivery?', 'How will you pay?', 'Check your order']
 
@@ -18,7 +20,7 @@ export default function CheckoutModal({ items, total, closedDays, deliveryEnable
   const [step, setStep] = useState(1)
   const [form, setForm] = useState({
     name: user?.name ?? '', phone: '', note: '', date: '', time: '',
-    fulfilment: 'pickup', address: '', area: '', payment: 'cod', proof: null,
+    fulfilment: 'pickup', address: '', area: '', payment: 'cod', proof: null, location: null,
   })
   const [errors, setErrors] = useState({})
   const [sending, setSending] = useState(false)
@@ -103,7 +105,7 @@ export default function CheckoutModal({ items, total, closedDays, deliveryEnable
                 ? `Your order is saved, but the screenshot did not upload (${result.mediaError}). Open My Orders to upload it again.`
                 : form.payment === 'cod'
                   ? `Please keep ${formatPrice(result?.total ?? grandTotal)} ready in cash.`
-                  : 'Thank you. We will verify your Easypaisa screenshot and confirm your order.'}
+                  : 'Thank you. We will verify your payment screenshot and confirm your order.'}
             </p>
             <button onClick={onClose} className="mt-6 rounded-full bg-crimson px-6 py-3 font-bold text-white">Done</button>
           </div>
@@ -133,6 +135,7 @@ export default function CheckoutModal({ items, total, closedDays, deliveryEnable
               </div>
             )}
 
+            {step === 2 && form.fulfilment === 'delivery' && <LocationPicker value={form.location} onChange={(v) => update('location', v)} error={errors.location} />}
             {step === 2 && (
               <div className="space-y-4">
                 <FulfilmentPicker form={form} errors={errors} onChange={update} deliveryEnabled={deliveryEnabled} deliveryFee={deliveryFee} idPrefix="co" />
@@ -167,7 +170,7 @@ export default function CheckoutModal({ items, total, closedDays, deliveryEnable
             )}
 
             {step === 3 && <PaymentPicker value={form.payment} onChange={(v) => update('payment', v)} fulfilment={form.fulfilment} error={errors.payment} />}
-            {step === 3 && form.payment === 'easypaisa' && <EasypaisaProof file={form.proof} onChange={(f) => update('proof', f)} error={errors.proof} amount={grandTotal} />}
+            {step === 3 && SCREENSHOT_METHODS.includes(form.payment) && <EasypaisaProof method={form.payment} file={form.proof} onChange={(f) => update('proof', f)} error={errors.proof} amount={grandTotal} />}
 
             {step === 4 && (
               <div className="space-y-3 text-sm">
@@ -193,7 +196,7 @@ export default function CheckoutModal({ items, total, closedDays, deliveryEnable
                 <p>{delivery ? '🛵' : '🏪'} {delivery ? 'Delivery' : 'Pickup'} · {form.date} · {form.time}</p>
                 {delivery && <p>📍 {form.address.trim()}, {form.area.trim()}</p>}
                 <p>💳 {paymentLabel(form.payment, form.fulfilment)}</p>
-                <p className="rounded-2xl bg-strawberry/30 p-3 text-xs">The final price is calculated by our server. {form.payment === 'cod' ? 'You pay in cash.' : 'We verify your Easypaisa screenshot before confirming.'}</p>
+                <p className="rounded-2xl bg-strawberry/30 p-3 text-xs">The final price is calculated by our server. {form.payment === 'cod' ? 'You pay in cash.' : 'We verify your payment screenshot before confirming.'}</p>
                 {submitError && <p className="rounded-2xl bg-crimson/10 p-3 font-bold text-crimson">{submitError}</p>}
               </div>
             )}

@@ -51,6 +51,8 @@ export const fromOrderRow = (r) => ({
   paymentStatus: r.payment_status ?? 'unpaid',
   riderId: r.rider_id ?? null,
   paymentProof: r.payment_proof ?? null,
+  deliveryLat: r.delivery_lat != null ? Number(r.delivery_lat) : null,
+  deliveryLng: r.delivery_lng != null ? Number(r.delivery_lng) : null,
   referenceImages: r.reference_images ?? [],
   assignedAt: r.assigned_at ?? null,
   deliveredAt: r.delivered_at ?? null,

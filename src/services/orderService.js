@@ -44,6 +44,15 @@ export const orderService = {
     return { id: res.id, trackingCode: res.tracking_code, total: res.total, deliveryFee: res.delivery_fee }
   },
 
+  /** Owner saves the delivery pin. Only allowed for delivery orders that are still pending. */
+  async setDeliveryLocation(orderId, lat, lng) {
+    await http('/rest/v1/rpc/set_delivery_location', {
+      method: 'POST',
+      token: await getAccessToken(),
+      body: { p_order_id: orderId, p_lat: lat, p_lng: lng },
+    })
+  },
+
   /** Owner attaches a payment screenshot and/or cake pictures. Only allowed while the order is pending. */
   async attachMedia(orderId, { paymentProof = null, references = null } = {}) {
     await http('/rest/v1/rpc/attach_order_media', {
