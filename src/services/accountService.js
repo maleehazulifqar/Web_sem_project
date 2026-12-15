@@ -31,3 +31,19 @@ export const accountService = {
     })
   },
 }
+
+/* Password reset (no login needed). Supabase emails a link that opens /reset-password with a short-lived token. */
+export const recoveryService = {
+  /** Always resolves the same way, so nobody can find out which emails have accounts. */
+  async requestReset(email) {
+    await http('/auth/v1/recover', {
+      method: 'POST',
+      body: { email, redirect_to: `${window.location.origin}/reset-password` },
+    }).catch(() => {})
+  },
+
+  /** Uses the token from the email link to set the new password. */
+  async setNewPassword(accessToken, password) {
+    await http('/auth/v1/user', { method: 'PUT', token: accessToken, body: { password } })
+  },
+}

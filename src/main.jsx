@@ -12,6 +12,12 @@ import { clearLegacyStorage } from './lib/legacyStorage'
 
 clearLegacyStorage()
 
+// A password reset link can open on any page of the site (depends on the Supabase redirect settings).
+// If the link carries the reset token, send it to the reset page, keeping the token in the address.
+if (window.location.hash.includes('type=recovery') && window.location.pathname !== '/reset-password') {
+  window.location.replace(`/reset-password${window.location.hash}`)
+}
+
 // Offline app shell. Production only, so local development is never served from cache.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}))

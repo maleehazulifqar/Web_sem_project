@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Cloud } from 'lucide-react'
 import { validateAuth } from '../lib/validators'
 import { useAuth } from '../hooks/useAuth'
@@ -11,7 +11,7 @@ export default function Login() {
   const location = useLocation()
   const [params] = useSearchParams()
   const [mode, setMode] = useState(params.get('mode') === 'signup' ? 'signup' : 'login')
-  const [form, setForm] = useState({ name: '', email: '', password: '' })
+  const [form, setForm] = useState(() => ({ name: '', email: params.get('email') ?? '', password: '' }))
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [notice, setNotice] = useState('')
@@ -110,6 +110,9 @@ export default function Login() {
           <button type="submit" disabled={submitting} className="w-full rounded-full bg-crimson py-3 font-bold text-white shadow-soft transition hover:scale-[1.02] disabled:opacity-60">
             {submitting ? 'Please wait…' : mode === 'login' ? 'Login' : 'Create account'}
           </button>
+          {mode === 'login' && (
+            <p className="text-center text-sm"><Link to="/forgot-password" className="font-bold text-crimson hover:underline">Forgot password?</Link></p>
+          )}
         </form>
       </div>
     </main>
